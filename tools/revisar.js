@@ -1,0 +1,16 @@
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
+const root=path.join(__dirname,'..'),mt={'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.woff2':'font/woff2','.jpg':'image/jpeg','.png':'image/png'};
+const srv=http.createServer((q,r)=>{const f=path.join(root,q.url==='/'?'index.html':q.url.split('?')[0]);fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':mt[path.extname(f)]||'x'});r.end(b)})}).listen(0);
+const out=process.argv[3]||'/tmp',[w,h]=process.argv[2].split('x').map(Number);
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:w,height:h},reducedMotion:'reduce',colorScheme:w===700?'dark':'light'});p.on('pageerror',e=>console.log(w,'ERR',e.message));p.on('console',m=>/error/.test(m.type())&&console.log(w,m.text()));
+await p.goto(`http://localhost:${srv.address().port}/`);await p.waitForSelector('.stage.on',{timeout:60000});await p.waitForTimeout(2500);await p.screenshot({path:`${out}/p${w}-a.png`});
+await p.click('#stops button[data-i="3"]');await p.click('#b-day');await p.waitForTimeout(2500);
+console.log(w,'parada:',await p.textContent('#info h3'),'| desborde:',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
+await p.screenshot({path:`${out}/p${w}-b.png`});
+await p.click('#b-old');await p.click('#b-new');
+await p.click('[data-go=estructura]');await p.waitForTimeout(800);console.log(w,'enlace a 3D:',await p.textContent('#info h3'),await p.evaluate(()=>scrollY));
+await p.click('#filters button:nth-child(3)');console.log(w,'filtro Construcción:',await p.locator('#grid article').count());await p.click('#filters button:nth-child(1)');
+await p.click('#form .btn');console.log(w,await p.textContent('#f-out'));await p.fill('#f-name','Prueba');await p.fill('#f-tel','555');await p.click('#form .btn');console.log(w,await p.textContent('#f-out'));
+await p.evaluate(()=>{document.querySelectorAll('img').forEach(i=>i.loading='eager');document.querySelector('.hero').style.display='none'});await p.waitForTimeout(1200);await p.screenshot({path:`${out}/p${w}-c.png`,fullPage:true});
+await b.close();srv.close()})();

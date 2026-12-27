@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Grupo Signumex</title>
+<meta name="claude:search" content="Prototipo del sitio web de Grupo Signumex, centrado en gasolineras. Se recorre una estación Pemex Nivel 2 en 3D tocando tarjetas, de día o de noche y con antes y después. Presenta imagen de estaciones, construcción y transporte de combustible, proyectos y cotización. Diseño claro con hexágonos en cian, magenta y amarillo.">
+<link rel="stylesheet" href="css/site.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="top">
+  <a class="logo" href="#inicio"><img src="logo/mexico.svg" alt="Signumex de México, inicio" width="152" height="60"></a>
+  <nav aria-label="Principal"><a href="#servicios">Servicios</a><a href="#imagen">Imagen</a><a href="#proyectos">Proyectos</a></nav>
+  <a class="btn" href="#contacto">Cotizar</a>
+</header>
+
+<main id="contenido">
+<section id="inicio" class="hero">
+  <div class="stage" id="stage">
+    <canvas id="scene" tabindex="0" role="img" aria-label="Estación de servicio Pemex en 3D. Usa las flechas izquierda y derecha para girar la vista."></canvas>
+    <div class="intro"><h1>Todo para tu gasolinera, en un solo grupo</h1><p>La construimos, le damos imagen y llevamos el combustible.</p></div>
+    <div id="pins"></div>
+    <div class="tools">
+      <button id="b-time" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg><span>Ver de noche</span></button>
+      <button id="b-look" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg><span>Ver el antes</span></button>
+    </div>
+    <p class="hint" id="hint">Cargando la estación…</p>
+  </div>
+  <div class="deck" id="deck" role="group" aria-label="Partes de la estación"></div>
+</section>
+
+<section id="servicios" class="wrap block">
+  <h2>¿Qué necesitas hoy?</h2>
+  <div class="needs">
+    <article class="need main">
+      <img class="shot" src="img/faldon.jpg" alt="Faldón Pemex con letras 3D" loading="lazy">
+      <div><img class="brand" src="logo/mexico.svg" alt="Signumex de México" loading="lazy"><h3>Renovar la imagen de mi estación</h3><p>Tótem, faldón, tabletas, letras 3D, dispensarios y señalamientos, para Pemex y otras marcas.</p><button class="btn" data-ask="s-img">Cotizar imagen</button></div>
+    </article>
+    <article class="need" id="construccion">
+      <img class="shot" src="img/estructura.jpg" alt="Estructura de la techumbre de una estación" loading="lazy">
+      <div><p class="brand text">Signumex Construcción</p><h3>Construir o ampliar</h3><p>Estaciones, plazas comerciales, edificios y casas.</p><button class="btn soft" data-ask="s-obra">Cotizar obra</button></div>
+    </article>
+    <article class="need" id="logistics">
+      <img class="shot" src="img/autotanque.jpg" alt="Pipa de Signumex Logistics" loading="lazy">
+      <div><img class="brand" src="logo/logistics.svg" alt="Signumex Logistics, Uniendo Caminos" loading="lazy"><h3>Transportar combustible</h3><p>Llevamos combustible Pemex a otras gasolineras.</p><button class="btn soft" data-ask="s-log">Cotizar transporte</button></div>
+    </article>
+  </div>
+</section>
+
+<section class="yellow">
+  <div class="wrap">
+    <div class="head"><h2>Desliza y mira el cambio</h2><p>La remodelación Nivel 2 conserva la techumbre y renueva todo lo que ve tu cliente.</p></div>
+    <div class="ba" id="ba">
+      <img src="img/general-dia.jpg" alt="Estación con imagen Pemex Nivel 2" loading="lazy"><img class="old" src="img/antes.jpg" alt="La misma estación antes" loading="lazy">
+      <span class="tag l">Antes</span><span class="tag r">Después</span><i class="bar" aria-hidden="true"></i>
+      <input id="ba-range" type="range" min="0" max="100" value="46" aria-label="Comparar antes y después">
+    </div>
+  </div>
+</section>
+
+<section id="imagen" class="wrap block comb-row">
+  <div><h2>Fabricamos cada pieza</h2><p class="lead">Toca una y te la mostramos en la estación 3D.</p></div>
+  <div class="comb" id="comb"></div>
+</section>
+
+<section id="proyectos" class="block projects">
+  <div class="wrap head"><h2>Proyectos</h2><div class="arrows"><button id="p-prev" aria-label="Proyectos anteriores"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button id="p-next" aria-label="Más proyectos"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div>
+  <div class="rail" id="rail" tabindex="0" aria-label="Galería de proyectos"></div>
+  <p class="wrap note">Ejemplos con imágenes 3D. Aquí irán las fotos de tus obras reales.</p>
+</section>
+
+<section id="contacto" class="contact">
+  <form id="form" class="wrap" novalidate>
+    <h2>Cuéntanos y te cotizamos</h2>
+    <fieldset><legend>¿En qué te ayudamos?</legend><div class="picks">
+      <label><input type="radio" name="serv" id="s-img" checked><span><svg viewBox="0 0 24 24"><path d="M6 21V4l10 3v14M9 11h4M9 15h4"/></svg>Imagen</span></label>
+      <label><input type="radio" name="serv" id="s-obra"><span><svg viewBox="0 0 24 24"><path d="M3 9 12 4l9 5v2H3V9ZM6 11v9M18 11v9M3 20h18"/></svg>Construcción</span></label>
+      <label><input type="radio" name="serv" id="s-log"><span><svg viewBox="0 0 24 24"><path d="M2 7h12v9H2zM14 10h4l4 3v3h-8M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM18 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>Transporte</span></label>
+      <label><input type="radio" name="serv" id="s-todo"><span><svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/></svg>Todo</span></label>
+    </div></fieldset>
+    <div class="fields"><div><label for="f-name">Tu nombre</label><input id="f-name" autocomplete="name"></div><div><label for="f-tel">Tu teléfono</label><input id="f-tel" type="tel" inputmode="tel" autocomplete="tel"></div><div class="wide"><label for="f-msg">Platícanos de tu proyecto (opcional)</label><textarea id="f-msg" rows="3"></textarea></div></div>
+    <button class="btn big" type="submit">Pedir cotización</button><p id="f-out" role="status"></p>
+  </form>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <div class="marks"><img src="logo/mexico.svg" alt="Signumex de México"><span>Signumex Construcción</span><img src="logo/logistics.svg" alt="Signumex Logistics"></div>
+  <p>Teléfono, correo y dirección por confirmar.</p>
+  <p class="legal">Prototipo de diseño. Pemex, Pemex Magna, Pemex Premium, Pemex Diesel y Aditec son marcas de Petróleos Mexicanos.</p>
+</div></footer>
+<script type="module" src="js/site.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
