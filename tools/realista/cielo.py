@@ -1,0 +1,8 @@
+import bpy,numpy as np
+from PIL import Image
+S=__import__('os').environ['TRABAJO']+'/'; W=__import__('os').path.abspath(__file__+'/../../../3d')+'/'
+def load(p): i=bpy.data.images.load(p); w,h=i.size; a=np.empty(w*h*4,'f4'); i.pixels.foreach_get(a); return a.reshape(h,w,4)[::-1,:,:3],w,h
+a,w,h=load(S+'sky4k.hdr'); a=np.roll(a,-int(round(w*35/360)),1); a=np.clip(a,0,None)
+print(np.percentile(a,[5,50,90,99])); np.save(S+'sky.npy',a)
+Image.fromarray((np.clip(a/1.0,0,1)**(1/2.2)*255).astype('uint8')).save(W+'cielo.jpg',quality=82)
+i=bpy.data.images.load(S+'pano.hdr'); i.scale(512,256); i.filepath_raw=W+'reflejos.hdr'; i.file_format='HDR'; i.save()

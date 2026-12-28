@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prueba de dispensarios en 3D realista</title>
+<link rel="stylesheet" href="css/site.css">
+<style>
+.stage{height:clamp(480px,calc(100svh - 96px),860px);background:#2b3135 url(3d/dispensarios.jpg) center/cover}
+.back{font-weight:550;color:inherit;text-decoration:none;padding:10px 16px;border-radius:22px;margin-left:auto}.back:hover{background:#f0f1f3}.top .logo{margin-right:0}
+.views{position:absolute;left:0;right:0;bottom:20px;display:flex;gap:8px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:4px 16px}
+.views button{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fff;color:var(--k);font-weight:550;font-size:17px;box-shadow:0 4px 18px #0003}.views button:hover{background:#f0f1f3}.views button[aria-pressed=true],.views button[aria-pressed=true]:hover{background:var(--mag);color:#fff}
+.load{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#fff;color:var(--k);padding:12px 24px;border-radius:26px;font-weight:550;transition:opacity .4s;pointer-events:none;white-space:nowrap}.on .load{opacity:0}
+.ba{aspect-ratio:16/9}@media(max-width:620px){.ba{aspect-ratio:4/3.6}.views{justify-content:flex-start}}
+.lead2{color:var(--soft);max-width:60ch;margin-top:10px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<header class="top"><a class="logo" href="index.html"><img src="logo/mexico.svg" alt="Signumex de México, inicio" width="152" height="60"></a><a class="back" href="index.html">Ver el sitio</a></header>
+<main>
+<section class="stage" id="stage">
+  <canvas id="scene" tabindex="0" role="img" aria-label="Isla de dispensarios Pemex en 3D realista. Usa las flechas izquierda y derecha para girar."></canvas>
+  <p class="load" id="load" role="status">Cargando…</p>
+  <div class="views" role="group" aria-label="Acercamientos">
+    <button data-v="general" aria-pressed="true">General</button><button data-v="caratula" aria-pressed="false">Carátula</button><button data-v="pistolas" aria-pressed="false">Pistolas</button><button data-v="copete" aria-pressed="false">Copete</button><button data-v="isla" aria-pressed="false">Isla completa</button>
+  </div>
+</section>
+<section class="wrap block">
+  <h1>Compara el 3D actual con el realista</h1>
+  <p class="lead2">Es la misma cámara en las dos versiones. Desliza para ver la diferencia; arriba puedes girar la escena y acercarte a cada parte.</p>
+  <div class="ba" id="ba" style="margin-top:28px">
+    <img src="3d/dispensarios.jpg" alt="Dispensarios en versión realista"><img class="old" src="3d/actual.jpg" alt="Dispensarios en la versión actual">
+    <span class="tag l">Actual</span><span class="tag r">Realista</span><i class="bar" aria-hidden="true"></i>
+    <input id="ba-range" type="range" min="0" max="100" value="50" aria-label="Comparar versión actual y realista">
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><p class="legal">Prototipo de diseño. Pemex, Pemex Magna y Pemex Premium son marcas de Petróleos Mexicanos. Entorno y texturas de concreto: Poly Haven (CC0).</p></div></footer>
+<script type="module">
+const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('ba').style.setProperty('--x', '50%'); $('ba-range').oninput = e => $('ba').style.setProperty('--x', e.target.value + '%');
+let api = null; const bs = [...document.querySelectorAll('[data-v]')];
+bs.forEach(b => b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b)); b.scrollIntoView({ block: 'nearest', inline: 'center' }); api?.goTo(b.dataset.v); });
+$('scene').onkeydown = e => { const k = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (k && api) { e.preventDefault(); api.rotate(...k); } };
+try {
+  const { createForecourt } = await import('./js/dispensarios.js');
+  api = globalThis.zona = await createForecourt($('scene'), { reduced: calm, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %` });
+  const b = bs.find(x => x.getAttribute('aria-pressed') === 'true'); if (b.dataset.v !== 'general') api.goTo(b.dataset.v);
+  $('stage').classList.add('on');
+} catch (e) { console.error(e); $('load').textContent = 'Tu navegador no pudo abrir el 3D. Te mostramos una imagen fija.'; document.querySelector('.views').hidden = true; }
+</script>
+</body>
+</html>
