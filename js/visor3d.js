@@ -11,10 +11,24 @@ const ESCENAS = {
 };
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
-const RANGE = 12; // luz máxima guardada en los mapas (raíz cuadrada, 8 bits)
+/* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
+   rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
+const MODOS = {
+  dia: { cielo: 'cielo.jpg', fondo: 1.35, rango: 12, umbral: .22, expo: [1.5, 1], luz: [1, 1, 1] },
+  noche: { cielo: 'cielo-noche.jpg', fondo: 1.15, rango: 3, umbral: .05, expo: [1.7, 1.5], luz: [1, 1.3, 1.05] },
+};
+// Lo que se enciende de noche: grupo del modelo → material → intensidad
+const LUCES = {
+  techo: { lampara: 3, led: 1.1, verde: .8, acrilico: 1.15, rojoluz: .72 },
+  totem: { led: 1.1, acrilico: 1.15, rojoluz: .72, tabletas: .9 },
+  isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
+  tienda: { luztienda: 3, led: 1.1, letras: 1 },
+  tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
+};
+const FAROLES = [[-33.5, 36.9, -35.4], [-16, 36.9, -35.4], [19, 36.9, -35.4], [46, 36.9, -35.4], [39.2, 6, 0], [39.2, -22, 0]]; // postes de la avenida
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export async function createZone(canvas, zone, { reduced = false, onProgress = () => {}, onFrame = () => {}, onGrab = () => {} } = {}) {
+export async function createZone(canvas, zone, { reduced = false, onProgress = () => {}, onFrame = () => {}, onGrab = () => {}, noche = false } = {}) {
   const VIEWS = { general: zone.general }; for (const k of zone.piezas) VIEWS[k.id] = k;
   const E = ESCENAS[zone.escena], plano = /^(piso|patio|calle)$/;
   const small = matchMedia('(max-width:700px)').matches, base = new URL('../3d/', import.meta.url).href;
@@ -26,26 +40,31 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const tl = new T.TextureLoader(man), tex = async (f, srgb, rep) => { const t = await tl.loadAsync(base + f); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   const lm = async ([g, f]) => { const t = await tex(f + '.webp'); t.flipY = false; t.channel = 1; if (!plano.test(g)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } return [g, t]; };
   const gl = new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder);
-  const [glb, extra, sombra, pano, sky, piso, pisoN, conc, pasto, grava, luces] = await Promise.all([
-    gl.loadAsync(base + E.glb), E.extra && gl.loadAsync(base + E.extra), E.sombra && tex(E.sombra[0]), new HDRLoader(man).loadAsync(base + E.hdr),
-    tex('cielo.jpg', true), tex('piso.jpg', true, 1), tex('piso-n.jpg', false, 1), tex('concreto.jpg', true, 1), E.jardin && tex('pasto.jpg', true, 1), E.jardin && tex('grava.jpg', true, 1), Promise.all(Object.entries(E.luz).map(lm)),
+  const pm = new T.PMREMGenerator(R), modos = {};
+  // luz de un modo: mapas, reflejos, cielo y (Logistics) el tramo de avenida bajo el camión
+  const cargar = k => modos[k] ??= (async () => {
+    const n = k === 'noche', [pano, cielo, luces, suelo] = await Promise.all([new HDRLoader(man).loadAsync(base + (n ? E.hdr.replace('reflejos', 'reflejos-n') : E.hdr)), tex(MODOS[k].cielo, true),
+      Promise.all(Object.entries(E.luz).map(([g, f]) => lm([g, n ? f.replace('luz-', 'luz-n-') : f]))), E.sombra && tex(n ? 'luz-n-log-sombra.webp' : E.sombra[0])]);
+    pano.mapping = cielo.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(pano).texture; pano.dispose(); return { env, cielo, luces: Object.fromEntries(luces), suelo };
+  })().catch(e => { delete modos[k]; throw e; });
+  const inicio = noche ? 'noche' : 'dia', U = { uRango: { value: 12 }, uUmbral: { value: .22 } };
+  const [glb, extra, luz0, piso, pisoN, conc, pasto, grava] = await Promise.all([
+    gl.loadAsync(base + E.glb), E.extra && gl.loadAsync(base + E.extra), cargar(inicio), tex('piso.jpg', true, 1), tex('piso-n.jpg', false, 1), tex('concreto.jpg', true, 1), E.jardin && tex('pasto.jpg', true, 1), E.jardin && tex('grava.jpg', true, 1),
   ]);
-  const maps = Object.fromEntries(luces), metros = (t, m) => { const c = t.clone(); c.repeat.set(1 / m, 1 / m); c.needsUpdate = true; return c; };
+  const maps = luz0.luces, metros = (t, m) => { const c = t.clone(); c.repeat.set(1 / m, 1 / m); c.needsUpdate = true; return c; };
   piso.flipY = pisoN.flipY = conc.flipY = false;
-  pano.mapping = sky.mapping = T.EquirectangularReflectionMapping;
-  scene.background = sky; scene.backgroundRotation.y = scene.environmentRotation.y = 0; scene.backgroundIntensity = 1.35;
-  const pm = new T.PMREMGenerator(R); scene.environment = pm.fromEquirectangular(pano).texture; pano.dispose();
 
   // La luz difusa viene del mapa; el entorno solo aporta reflejos, atenuados donde hay sombra
   const patch = (m, lejos) => { m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRango, uUmbral;');
     if (lejos) { // el suelo se funde con el paisaje a lo lejos
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuelo = ( modelMatrix * vec4( position, 1. ) ).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1. - smoothstep( 46., 74., distance( vSuelo, vec2( 4., 2. ) ) );');
     }
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps
-      .replace(/vec3 lightMapIrradiance = [^;]+;/, `vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * ${(RANGE * Math.PI).toFixed(3)};`)
+      .replace(/vec3 lightMapIrradiance = [^;]+;/, 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * uRango * PI;')
       .replace('irradiance += getIBLIrradiance( geometryNormal );', '')
-      .replace('radiance += iblRadiance;', 'radiance += iblRadiance; { float lz = dot( lightMapTexel.rgb * lightMapTexel.rgb, vec3( .33 ) ) * ' + RANGE.toFixed(1) + '; radiance *= smoothstep( -.02, .22, lz ) * .92 + .08; }'));
+      .replace('radiance += iblRadiance;', 'radiance += iblRadiance; { float lz = dot( lightMapTexel.rgb * lightMapTexel.rgb, vec3( .33 ) ) * uRango; radiance *= smoothstep( -.1 * uUmbral, uUmbral, lz ) * .92 + .08; }'));
   }; m.customProgramCacheKey = () => lejos ? 'lejos' : 'cerca'; return m; };
   if (extra) glb.scene.add(extra.scene);
   // al comprimir quedan triángulos casi sin área que se dibujan como puntitos sobre lo demás: se descartan
@@ -65,7 +84,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       const m = src.clone(); m.side = T.FrontSide;
       if (n === 'vidrio') { m.transparent = true; m.opacity = .22; m.roughness = .02; m.envMapIntensity = 1.6; m.depthWrite = false; }
       else {
-        const lejos = k === 'calle'; m.lightMap = maps[k]; patch(m, lejos); if (lejos) m.transparent = true;
+        const lejos = k === 'calle'; m.lightMap = maps[k]; patch(m, lejos); if (lejos) { m.transparent = true; m.depthWrite = false; }
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
@@ -75,15 +94,52 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       if (n === 'pintura') m.color.set('#cdd0d1'); // blanco del camión, sin quemarse al sol
       if (E.jardin) m.emissiveIntensity *= { tabletas: .25, rojoluz: .15, acrilico: .3 }[n] ?? 1;
       for (const t of [m.map, m.emissiveMap]) if (t) t.anisotropy = aniso;
-      done.set(id, m);
+      m.userData.g = k; m.userData.n = n; done.set(id, m);
     }
     o.material = done.get(id); if (k === 'rotulo') { o.renderOrder = 2; o.material.transparent = true; o.material.depthWrite = false; }
   });
   scene.add(glb.scene);
-  if (sombra) { // sombra calculada del camión, encima del pavimento
-    const [, w, d, x, z] = E.sombra, s = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: 0, alphaMap: sombra, transparent: true, depthWrite: false, toneMapped: false }));
-    s.rotation.x = -Math.PI / 2; s.position.set(x, .012, z); s.renderOrder = 1; scene.add(s);
+  const deDia = new T.Group(), deNoche = new T.Group(); scene.add(deDia, deNoche);
+  if (E.sombra) { // de día, la sombra del camión encima del pavimento
+    const [, w, d, x, z] = E.sombra, s = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: 0, transparent: true, depthWrite: false, toneMapped: false }));
+    s.rotation.x = -Math.PI / 2; s.position.set(x, .012, z); s.renderOrder = 1; deDia.add(s); deDia.userData.s = s;
+    // de noche, el tramo completo de avenida: lleva la luz de los faros y se desvanece en las puntas
+    const g = new T.PlaneGeometry(47, 12.1, 47, 1), p = g.attributes.position, c = new Float32Array(p.count * 4), q = new Float32Array(p.count * 2); g.setAttribute('uv1', g.attributes.uv);
+    for (let i = 0; i < p.count; i++) { const X = p.getX(i); c.set([1, 1, 1, clamp((23.5 - Math.abs(X)) / 4, 0, 1)], i * 4); q.set([X + 3.5, p.getY(i) - 29.5], i * 2); }
+    g.setAttribute('uv', new T.BufferAttribute(q, 2)); g.setAttribute('color', new T.BufferAttribute(c, 4));
+    const m = patch(done.get('calleasfalto').clone(), false); m.vertexColors = true; m.transparent = true; m.depthWrite = false; const a = new T.Mesh(g, m); a.rotation.x = -Math.PI / 2; a.position.set(3.5, .003, 29.5); a.renderOrder = 1; deNoche.add(a); deNoche.userData.s = m;
   }
+  if (E.jardin) { // postes de la avenida, y el resplandor de lo que alumbra
+    const metal = new T.MeshStandardMaterial({ color: '#5d6266', roughness: .6, metalness: .3 }), foco = new T.MeshBasicMaterial({ color: '#dfe2e4' }), cil = (r, l) => new T.CylinderGeometry(r, r * 1.3, l, 10), caja = new T.BoxGeometry(.62, .1, .26); deNoche.userData.foco = foco; deNoche.userData.metal = metal;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, a] of [[0, 1], [.08, .62], [.22, .2], [.5, .05], [1, 0]]) gr.addColorStop(s, `rgba(255,255,255,${a})`); x2.fillStyle = gr; x2.fillRect(0, 0, 128, 128);
+    const halo = (x, y, z, d, color, o) => { const s = new T.Sprite(new T.SpriteMaterial({ map: deNoche.userData.h ??= new T.CanvasTexture(cv), color, opacity: o, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); s.position.set(x, y, z); s.scale.setScalar(d); s.renderOrder = 5; deNoche.add(s); return s; };
+    for (const [x, z, l] of FAROLES) {
+      const cruza = l !== 0, b = new T.Group(), p = new T.Mesh(cil(.075, 8.4), metal), br = new T.Mesh(cil(.045, 1.6), metal), f = new T.Mesh(caja, metal), v = new T.Mesh(new T.PlaneGeometry(.5, .2), foco);
+      p.position.y = 4.2; br.rotation.z = Math.PI / 2 - .12; br.position.set(-.75, 8.45, 0); f.position.set(-1.55, 8.58, 0); v.rotation.x = Math.PI / 2; v.position.set(-1.55, 8.52, 0); b.add(p, br, f, v); b.position.set(x, 0, z); if (cruza) b.rotation.y = -Math.PI / 2; scene.add(b);
+      halo(x - (cruza ? 0 : 1.55), 8.5, z - (cruza ? 1.55 : 0), 3.4, '#ffd9a0', .85);
+    }
+    if (E.extra) deNoche.userData.faros = [-1, 1].map(s => { const h = halo(0, 0, 0, 2.6, '#fff3dc', 1); h.userData.p = new T.Vector3(8.3, 1.15, 32.35 + s * .97); return h; });
+  }
+  for (const m of done.values()) m.userData.dia = { e: m.emissive.clone(), i: m.emissiveIntensity, m: m.emissiveMap, c: m.color.clone() };
+  const poner = (k, L) => {
+    const M = MODOS[k], n = k === 'noche'; U.uRango.value = M.rango * M.luz[E.extra ? 2 : E.jardin ? 1 : 0]; U.uUmbral.value = M.umbral; R.toneMappingExposure = M.expo[E.jardin ? 1 : 0];
+    scene.background = L.cielo; scene.backgroundIntensity = M.fondo; scene.environment = L.env; deDia.visible = !n; deNoche.visible = n;
+    for (const m of done.values()) {
+      const { g, n: nom, dia } = m.userData, w = LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];
+      if (!n) { m.emissive.copy(dia.e); m.emissiveIntensity = dia.i; m.emissiveMap = dia.m; }
+      else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda)$/.test(nom)) { m.emissiveMap = m.map; m.emissive.copy(dia.c); } }
+      else m.emissiveIntensity = 0;
+      m.color.copy(dia.c); if (n && nom === 'pasto') m.color.multiply(new T.Color('#6d7a72')); // de noche el pasto pierde color
+      m.needsUpdate = true;
+    }
+    if (E.sombra) { const s = n ? deNoche.userData.s : deDia.userData.s.material; if (n) { L.suelo.channel = 1; s.lightMap = L.suelo; } else s.alphaMap = L.suelo; s.needsUpdate = true; }
+    if (E.jardin) { deNoche.userData.foco.color.set(n ? '#fff2dc' : '#dfe2e4'); deNoche.userData.metal.color.set(n ? '#a89a86' : '#a3a8ab'); }
+  };
+  poner(inicio, luz0); let modo = inicio;
+  const setNoche = async (si, antes) => { // antes(): se espera justo antes de cambiar, para el fundido
+    const k = si ? 'noche' : 'dia'; if (k === modo) return; const L = await cargar(k); await antes?.(); const V = await modos[modo]; poner(k, L); modo = k; S.dirty = true;
+    for (const t of [V.cielo, V.suelo, ...Object.values(V.luces)]) t?.dispose(); // libera la memoria de video del otro modo
+  };
 
   /* ---------- cámara ----------
      General: gira 360° alrededor de la isla. La distancia va de una elipse pegada a la isla (acercamiento)
@@ -128,7 +184,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     ease1(S.now, S.goal); ease1(S.dn, S.d); if (!S.now.t.equals(S.goal.t)) { moving = true; S.now.t.distanceTo(S.goal.t) < 1e-3 ? S.now.t.copy(S.goal.t) : S.now.t.lerp(S.goal.t, f); }
     if (S.t >= 1 && !S.dirty && !moving) return false; S.dirty = false; S.t = Math.min(1, S.t + dt / 1.5);
     aim(); travel(S.t < 1 ? ease(S.t) : 1); if (S.t >= 1) pose.p.copy(live.p);
-    place(); R.render(scene, cam); onFrame(api); return true;
+    place(); for (const h of deNoche.userData.faros || []) { v.copy(cam.position).sub(h.userData.p).normalize(); h.material.opacity = Math.max(0, v.x) ** .8; h.position.copy(h.userData.p).addScaledVector(v, .45); } // el destello del faro solo se ve de frente
+    R.render(scene, cam); onFrame(api); return true;
   };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2)); R.setSize(w, h, false); cam.aspect = w / h; S.dirty = true; };
   new ResizeObserver(resize).observe(canvas);
@@ -161,7 +218,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const pair = () => { const [a, b] = [...pts.values()], r = canvas.getBoundingClientRect(); return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top }; };
   let moved = 0;
   area.addEventListener('pointerdown', e => {
-    if (e.target.closest('.card,.chips,.zoom')) return; if (e.isPrimary) { pts.clear(); moved = 0; }
+    if (e.target.closest('.card,.chips,.zoom,.modo')) return; if (e.isPrimary) { pts.clear(); moved = 0; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); two = pts.size === 2 ? pair() : null;
   });
   area.addEventListener('pointermove', e => {
@@ -171,7 +228,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     else if (pts.size === 1) e.shiftKey || e.buttons === 2 ? pan(dx, dy) : rotate(-dx * .0055, -dy * .003);
   });
   for (const k of ['pointerup', 'pointercancel']) area.addEventListener(k, e => { pts.delete(e.pointerId); two = pts.size === 2 ? pair() : null; });
-  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom')) e.stopPropagation(); moved = 0; }, true); // arrastrar sobre un botón no lo abre
+  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom,.modo')) e.stopPropagation(); moved = 0; }, true); // arrastrar sobre un botón no lo abre
   // La rueda acerca; si ya no hay más que alejar, la página se desplaza normal
   area.addEventListener('wheel', e => { if (e.target.closest('.card,.chips')) return; const r = canvas.getBoundingClientRect(), d = clamp(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120); if (zoom(Math.exp(d * .0022 * (e.ctrlKey ? 3 : 1)), e.clientX - r.left, e.clientY - r.top)) { e.preventDefault(); onGrab(); } }, { passive: false });
   area.addEventListener('contextmenu', e => e.preventDefault());
@@ -180,7 +237,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
 
   let seen = true, last = 0;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) S.dirty = true; }).observe(canvas);
-  const api = { state: S, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
+  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
     project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   touch(); resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });

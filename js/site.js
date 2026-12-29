@@ -45,7 +45,7 @@ document.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => { $(b.dat
 
 const flip = (id, on, a, b) => { $(id).setAttribute('aria-pressed', on); $(id).lastElementChild.textContent = on ? b : a; };
 const pressed = id => $(id).getAttribute('aria-pressed') === 'true';
-$('b-time').onclick = () => { const n = !pressed('b-time'); flip('b-time', n, 'Ver de noche', 'Ver de día'); $('stage').classList.toggle('night', n); api?.setNight(n); };
+$('b-time').onclick = () => { const n = !pressed('b-time'); flip('b-time', n, 'Ver de noche', 'Ver de día'); $('stage').classList.toggle('night', n); api?.setNight(n); try { sessionStorage.setItem('modo', n ? 'noche' : 'dia'); } catch {} };
 $('b-look').onclick = () => { const o = !pressed('b-look'); flip('b-look', o, 'Ver el antes', 'Ver el después'); api?.setAfter(!o); };
 $('scene').onkeydown = e => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.06], ArrowDown: [0, .06] }[e.key]; if (k && api) { e.preventDefault(); api.rotate(...k); } };
 const rail = d => $('rail').scrollBy({ left: d * ($('rail').firstElementChild.offsetWidth + 20), behavior: smooth });

@@ -1,6 +1,7 @@
 # hornear.py uv | <grupo> tamaño muestras | pano
 import bpy,sys,time,numpy as np
-S=__import__('os').environ['TRABAJO']+'/'; a=sys.argv[1:]; E=__import__('os').environ.get('ESCENA','est'); L_=S+('lm.blend' if E=='est' else E+'-lm.blend'); P_='' if E=='est' else E+'-'
+S=__import__('os').environ['TRABAJO']+'/'; a=sys.argv[1:]; E=__import__('os').environ.get('ESCENA','est'); L_=S+('lm.blend' if E=='est' else E+'-lm.blend'); P_='' if E=='est' else E+'-'; NO=bool(__import__('os').environ.get('NOCHE'))
+if NO: L_=S+E+'-noche.blend'; P_='n-'+P_  # de noche: primero noche.py
 if E=='log': # camión: se hornea dentro del exterior ya armado
     GL=('tractor','remolque','rotulo')
     if a[0]=='uv':

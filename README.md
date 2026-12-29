@@ -14,6 +14,12 @@ Pemex y sus marcas pertenecen a Petróleos Mexicanos. Signumex y sus logotipos p
 - `js/visor3d.js`: motor 3D (giro, zoom, luz). `js/pagina3d.js`: botones y fichas. `css/visor.css`: estilos.
 - El tótem y el faldón comparten la escena exterior (`3d/exterior.glb`). Los precios y el número de estación son de muestra.
 
+### Día y noche
+
+El botón «Ver de noche» (o `?noche` en la dirección) cambia los mapas de luz (`luz-n-…`), los reflejos (`reflejos-n…`) y el cielo (`cielo-noche.jpg`). Esos archivos solo se descargan al pedir la noche. La elección se recuerda entre páginas. Lo que se enciende está en `LUCES` (`js/visor3d.js`) y en `tools/realista/noche.py`; la fila «De noche» de cada ficha es el campo `l` de `js/zonas.js`.
+
+Para recalcular la noche: `cielo_noche.py`, `noche.py`, `NOCHE=1 hornear.py <grupo> <tamaño> <muestras>` y `pano` por cada `ESCENA` (`est`, `ext`, `log`), `luz.py n-<grupo>` y `cielo.py noche`.
+
 ### Cómo se generan
 
 Modelo, luz y sombras calculados en Blender (`pip install bpy`) y guardados en `3d/`. Los scripts están en `tools/realista` y usan la carpeta de trabajo indicada en `TRABAJO`:
