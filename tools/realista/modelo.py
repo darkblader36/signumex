@@ -206,7 +206,7 @@ def bottle(x,y,z,s):
     box(.075,.09,.17,x,y,z+.085,'azul',.016,3); lathe([(.026,.165),(.016,.19),(.016,.205)],'azul',Matrix.Translation((x,y,z)),14); cyl(.0175,.024,x,y,z+.203,'rojoplas',.002,14)
     quad(.07,.1,(x+s*.0382,y,z+.085),(0,s,0),(0,0,1),'aceite')
 
-def entorno():
+def techo():
     global G,M
     W,D,H=23,12.5,5.3; G='techo'
     # lámina acanalada
@@ -225,7 +225,9 @@ def entorno():
             a,b=-L/2+i*L/k+.01,-L/2+(i+1)*L/k-.01; a2=a-(K-.3 if i==0 else 0); b2=b+(K-.3 if i==k-1 else 0)
             me=bpy.data.meshes.new('f'); me.from_pydata([(a,-.06,.08),(b,-.06,.08),(b2,-.53,.9),(a2,-.53,.9)],[],[(0,1,2,3)]); add(me,'verde',smooth=False)
         box(L+.4,.02,.02,0,-.06,.03,'led',0); M=Matrix()
-    # tienda
+
+def tienda():
+    global G,M
     G='tienda'; Y=9.9; x0,x1=-8.1,4.9; h=3.1
     box(21,.2,4.3-h,1,Y+.1,h+(4.3-h)/2,'muro',0); box(x0+9.5,.2,h,(x0-9.5)/2,Y+.1,h/2,'muro',0); box(11.5-x1,.2,h,(11.5+x1)/2,Y+.1,h/2,'muro',0); box(x1-x0,.2,.15,(x0+x1)/2,Y+.1,.075,'gris',0)
     box(.2,6,4.3,-9.4,Y+3.1,2.15,'muro',0); box(.2,6,4.3,11.4,Y+3.1,2.15,'muro',0); box(21,.2,4.3,1,Y+6,2.15,'muro',0); box(21,6,.1,1,Y+3,4.2,'muro',0); box(.15,6,3.6,x1+.3,Y+3,1.8,'muro',0)
@@ -250,26 +252,33 @@ def entorno():
                     a+=pw
     for x in(-6.4,-3.2,0,3.0): shelf(x,Y+2.3,2.3,4,1)
     shelf(-1.6,Y+5.8,12.6,7,1)
-    G='piso'; quad(46,34,(-1,0,0),(1,0,0),(0,1,0),'piso',(0,0,46/2.4,34/2.4))
-    G='vidrio'; mat('vidrio',c='#0a0f0d',r=.03).diffuse_color=(0,0,0,.2); quad(x1-x0,h-.2,((x0+x1)/2,Y+.05,h/2+.1),(1,0,0),(0,0,1),'vidrio')
 
-isla(); entorno()
+def vidrio(): 
+    global G
+    Y=9.9; x0,x1=-8.1,4.9; h=3.1; G='vidrio'; mat('vidrio',c='#0a0f0d',r=.03).diffuse_color=(0,0,0,.2); quad(x1-x0,h-.2,((x0+x1)/2,Y+.05,h/2+.1),(1,0,0),(0,0,1),'vidrio')
+def piso():
+    global G
+    G='piso'; quad(46,34,(-1,0,0),(1,0,0),(0,1,0),'piso',(0,0,46/2.4,34/2.4))
+
 OB={}
-bpy.ops.object.select_all(action='DESELECT')
-for g,l in GR.items():
-    dg=bpy.context.evaluated_depsgraph_get()
-    for o in l:
-        if o.modifiers: me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me; me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
-        o.select_set(True)
-    bpy.context.view_layer.objects.active=l[0]; bpy.ops.object.join(); o=bpy.context.view_layer.objects.active; o.name=g; OB[g]=o
-    # normales: planos limpios con biseles suaves
-    if g in('isla',):
-        bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50)); w=o.modifiers.new('w','WEIGHTED_NORMAL'); w.keep_sharp=True; bpy.ops.object.modifier_apply(modifier='w')
-    o.select_set(False); print(g,len(o.data.polygons),'caras',len(o.data.materials),'materiales')
-for i,x in enumerate((-7.4,7.4)): o=bpy.data.objects.new(f'isla{i+2}',OB['isla'].data); o.location.x=x; sc.collection.objects.link(o)
-# luz: cielo HDRI + sol
-w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']; e=t.nodes.new('ShaderNodeTexEnvironment'); e.image=img(S+'hd/wide_street_01.hdr'); tc=t.nodes.new('ShaderNodeTexCoord'); mp=t.nodes.new('ShaderNodeMapping'); ROT=math.radians(-35); mp.inputs['Rotation'].default_value[2]=-ROT
-t.links.new(tc.outputs['Generated'],mp.inputs[0]); t.links.new(mp.outputs[0],e.inputs[0]); cl=t.nodes.new('ShaderNodeVectorMath'); cl.operation='MINIMUM'; cl.inputs[1].default_value=(6,6,6); t.links.new(e.outputs[0],cl.inputs[0]); t.links.new(cl.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=1.0
-l=bpy.data.lights.new('sol','SUN'); l.energy=5.5; l.angle=math.radians(.7); l.color=(1,.93,.82); so=bpy.data.objects.new('sol',l); sc.collection.objects.link(so); az,el=math.radians(-62),math.radians(40); so.rotation_euler=Vector((math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el))).to_track_quat('Z','Y').to_euler()
-sc.render.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.use_adaptive_sampling=True; cy.max_bounces=6; cy.sample_clamp_indirect=6; cy.caustics_reflective=cy.caustics_refractive=False
-bpy.ops.wm.save_as_mainfile(filepath=S+'est.blend')
+def juntar():
+    bpy.ops.object.select_all(action='DESELECT')
+    for g,l in GR.items():
+        dg=bpy.context.evaluated_depsgraph_get()
+        for o in l:
+            if o.modifiers: me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data=me; me.polygons.foreach_set('use_smooth',[True]*len(me.polygons))
+            o.select_set(True)
+        bpy.context.view_layer.objects.active=l[0]; bpy.ops.object.join(); o=bpy.context.view_layer.objects.active; o.name=g; OB[g]=o
+        # normales: planos limpios con biseles suaves
+        if g in('isla',):
+            bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50)); w=o.modifiers.new('w','WEIGHTED_NORMAL'); w.keep_sharp=True; bpy.ops.object.modifier_apply(modifier='w')
+        o.select_set(False); print(g,len(o.data.polygons),'caras',len(o.data.materials),'materiales')
+def copias():
+    for i,x in enumerate((-7.4,7.4)): o=bpy.data.objects.new(f'isla{i+2}',OB['isla'].data); o.location.x=x; sc.collection.objects.link(o)
+def luz():  # cielo HDRI + sol
+    w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']; e=t.nodes.new('ShaderNodeTexEnvironment'); e.image=img(S+'hd/wide_street_01.hdr'); tc=t.nodes.new('ShaderNodeTexCoord'); mp=t.nodes.new('ShaderNodeMapping'); ROT=math.radians(-35); mp.inputs['Rotation'].default_value[2]=-ROT
+    t.links.new(tc.outputs['Generated'],mp.inputs[0]); t.links.new(mp.outputs[0],e.inputs[0]); cl=t.nodes.new('ShaderNodeVectorMath'); cl.operation='MINIMUM'; cl.inputs[1].default_value=(6,6,6); t.links.new(e.outputs[0],cl.inputs[0]); t.links.new(cl.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=1.0
+    l=bpy.data.lights.new('sol','SUN'); l.energy=5.5; l.angle=math.radians(.7); l.color=(1,.93,.82); so=bpy.data.objects.new('sol',l); sc.collection.objects.link(so); az,el=math.radians(-62),math.radians(40); so.rotation_euler=Vector((math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el))).to_track_quat('Z','Y').to_euler()
+    sc.render.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.use_adaptive_sampling=True; cy.max_bounces=6; cy.sample_clamp_indirect=6; cy.caustics_reflective=cy.caustics_refractive=False
+if os.path.basename(sys.argv[0])=='modelo.py':
+    isla(); techo(); tienda(); piso(); vidrio(); juntar(); copias(); luz(); bpy.ops.wm.save_as_mainfile(filepath=S+'est.blend')

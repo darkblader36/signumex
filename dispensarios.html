@@ -4,51 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Prueba de dispensarios en 3D realista</title>
+<title>Dispensarios en 3D</title>
 <link rel="stylesheet" href="css/site.css">
-<style>
-.stage{height:clamp(480px,calc(100svh - 96px),860px);background:#2b3135 url(3d/dispensarios.jpg) center/cover}
-.back{font-weight:550;color:inherit;text-decoration:none;padding:10px 16px;border-radius:22px;margin-left:auto}.back:hover{background:#f0f1f3}.top .logo{margin-right:0}
-.chips{position:absolute;left:0;right:0;bottom:16px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px max(16px,calc((100% - 1200px)/2));transition:opacity .3s}
-.chips button{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:#fff;color:var(--k);font-weight:550;font-size:17px;box-shadow:0 4px 18px #0003}.chips button:hover{background:var(--yel)}
-@media(min-width:761px){.chips{flex-wrap:wrap;justify-content:center}.chips button{min-height:42px;padding:0 16px;font-size:16px}}
-#pins button{width:44px;height:44px;touch-action:inherit}#pins{touch-action:inherit}.chips{touch-action:pan-x}.zoom button{touch-action:manipulation}#pins i{width:28px;height:31px;background:#fff;transition:scale .15s}#pins i::after{content:'+';width:23px;height:26px;background:var(--mag);color:#fff;font:600 19px/25px Outfit;text-align:center}
-#pins button:hover i,#pins button:focus-visible i{scale:1.25}#pins span{position:absolute;left:50%;bottom:44px;translate:-50% 0;background:#fff;color:var(--k);padding:4px 14px;border-radius:16px;font-weight:550;font-size:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}#pins button:hover span,#pins button:focus-visible span{opacity:1}
-.open #pins button{opacity:0;pointer-events:none}.open .chips{opacity:0;visibility:hidden}
-.card{position:absolute;z-index:3;right:max(20px,calc((100% - 1200px)/2));top:50%;translate:0 -46%;width:380px;max-height:calc(100% - 130px);overflow:auto;background:var(--bg);color:var(--ink);border-radius:30px;padding:26px 28px 24px;box-shadow:0 16px 50px #0005;animation:sube .35s cubic-bezier(.2,.8,.3,1)}.card[hidden]{display:none}@keyframes sube{from{opacity:0;transform:translateY(18px)}}
-.card h2{font-size:30px;padding-right:48px}.card h2:focus{outline:0}.card>p{margin-top:10px;font-size:17px;line-height:1.45;text-wrap:pretty}
-.card dl{margin:18px 0 0;display:grid;grid-template-columns:auto 1fr;gap:9px 18px;font-size:16px;line-height:1.35}.card dt{font-weight:600}.card dd{margin:0;color:var(--soft)}
-.card .src{font-size:14px;color:var(--soft);margin-top:14px}.x{position:absolute;right:16px;top:16px;width:44px;height:44px;border:0;border-radius:50%;background:var(--card);display:grid;place-items:center}.x svg,.nav svg{width:22px;stroke-width:2.6}
-.nav{display:flex;gap:10px;margin-top:20px}.nav button{flex:none;width:50px;height:50px;border:0;border-radius:50%;background:var(--card);display:grid;place-items:center}.nav button:hover,.x:hover{background:var(--yel);color:var(--k)}.nav .btn{flex:1}
-@media(max-width:760px){.card{left:8px;right:8px;top:auto;bottom:8px;width:auto;translate:none;max-height:62%;border-radius:26px;padding:20px 20px 16px}.card h2{font-size:25px}.card>p{font-size:16px;margin-top:6px}.card dl{margin-top:12px;gap:6px 14px;font-size:15px}.card .src{margin-top:10px}.nav{margin-top:14px}}
-.zoom{position:absolute;right:max(16px,calc((100% - 1200px)/2));top:50%;translate:0 -60%;display:grid;gap:8px;transition:opacity .3s}.zoom button{width:50px;height:50px;border:0;border-radius:50%;background:#fff;color:var(--k);display:grid;place-items:center;box-shadow:0 4px 18px #0003;transition:opacity .2s}.zoom button:hover{background:var(--yel)}.zoom button:disabled{opacity:.45;cursor:default;background:#fff}.zoom svg{width:24px;stroke-width:2.4}
-.open .zoom{right:auto;left:max(16px,calc((100% - 1200px)/2))}.tip{position:absolute;left:50%;top:98px;translate:-50% 0;background:#fff;color:var(--k);padding:8px 20px;border-radius:22px;font-weight:550;font-size:16px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}.on:not(.used) .tip{opacity:1}
-@media(max-width:760px){.open .zoom{top:88px;translate:none;left:12px}.zoom{right:12px}}
-.load{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#fff;color:var(--k);padding:12px 24px;border-radius:26px;font-weight:550;transition:opacity .4s;pointer-events:none;white-space:nowrap}.on .zoom{position:absolute;right:max(16px,calc((100% - 1200px)/2));top:50%;translate:0 -60%;display:grid;gap:8px;transition:opacity .3s}.zoom button{width:50px;height:50px;border:0;border-radius:50%;background:#fff;color:var(--k);display:grid;place-items:center;box-shadow:0 4px 18px #0003;transition:opacity .2s}.zoom button:hover{background:var(--yel)}.zoom button:disabled{opacity:.45;cursor:default;background:#fff}.zoom svg{width:24px;stroke-width:2.4}
-.open .zoom{right:auto;left:max(16px,calc((100% - 1200px)/2))}.tip{position:absolute;left:50%;top:98px;translate:-50% 0;background:#fff;color:var(--k);padding:8px 20px;border-radius:22px;font-weight:550;font-size:16px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s}.on:not(.used) .tip{opacity:1}
-@media(max-width:760px){.open .zoom{top:88px;translate:none;left:12px}.zoom{right:12px}}
-.load{opacity:0}
-.ba{aspect-ratio:16/9}@media(max-width:620px){.ba{aspect-ratio:4/3.6}}
-.lead2{color:var(--soft);max-width:60ch;margin-top:10px}
-</style>
+<link rel="stylesheet" href="css/visor.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
-<header class="top"><a class="logo" href="index.html"><img src="logo/mexico.svg" alt="Signumex de México, inicio" width="152" height="60"></a><a class="back" href="index.html">Ver el sitio</a></header>
+<header class="top"><a class="logo" href="index.html"><img src="logo/mexico.svg" alt="Signumex de México, inicio" width="152" height="60"></a><nav class="zonas" id="zonas" aria-label="Zonas en 3D"></nav><a class="back" href="index.html">Ver el sitio</a></header>
 <main>
-<section class="stage" id="stage">
-  <canvas id="scene" tabindex="0" role="img" aria-label="Isla de dispensarios Pemex en 3D realista. Usa las flechas para girar y las teclas más y menos para acercar o alejar."></canvas>
-  <p class="load" id="load" role="status">Cargando…</p>
-  <p class="tip" id="tip"></p>
-  <div id="pins"></div>
-  <div class="zoom" role="group" aria-label="Cámara"><button id="z-in" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="z-out" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="z-reset" aria-label="Volver a la vista inicial"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
-  <div class="chips" id="chips" role="group" aria-label="Piezas del dispensario"></div>
-  <article class="card" id="card" hidden aria-labelledby="c-n">
-    <button class="x" id="c-x" aria-label="Cerrar detalles"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <h2 id="c-n" tabindex="-1"></h2><p id="c-d"></p><dl id="c-s"></dl><p class="src" id="c-m"></p>
-    <div class="nav"><button id="c-prev" aria-label="Pieza anterior"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button id="c-next" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><a class="btn" id="c-q">Cotizar esta pieza</a></div>
-  </article>
-</section>
+<section class="stage" id="stage" data-zona="dispensarios" data-alt="Isla de dispensarios Pemex en 3D realista." style="background-image:url(3d/dispensarios.jpg)"></section>
 <section class="wrap block">
   <h1>Compara el 3D actual con el realista</h1>
   <p class="lead2">Es la misma cámara en las dos versiones. Desliza para ver la diferencia; arriba puedes darle la vuelta completa a la isla, acercarte y tocar cada pieza para ver sus detalles.</p>
@@ -58,42 +22,13 @@
     <input id="ba-range" type="range" min="0" max="100" value="50" aria-label="Comparar versión actual y realista">
   </div>
 </section>
+<section class="wrap block">
+  <h2>Ver otras partes de la estación</h2>
+  <div class="otras" id="otras"></div>
+</section>
 </main>
-<footer><div class="wrap"><p class="legal">Prototipo de diseño. Pemex, Pemex Magna y Pemex Premium son marcas de Petróleos Mexicanos. Entorno y texturas de concreto: Poly Haven (CC0).</p></div></footer>
-<script type="module">
-const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-$('ba').style.setProperty('--x', '50%'); $('ba-range').oninput = e => $('ba').style.setProperty('--x', e.target.value + '%');
-import { PIEZAS } from './js/piezas.js';
-let api = null, cur = -1, back = null; const wide = matchMedia('(min-width:761px)');
-$('pins').innerHTML = PIEZAS.map((p, i) => `<button data-i="${i}" tabindex="-1" aria-label="Ver detalles: ${p.n}"><i></i><span>${p.n}</span></button>`).join('');
-$('chips').innerHTML = PIEZAS.map((p, i) => `<button data-i="${i}">${p.n}</button>`).join('');
-const pins = [...$('pins').children];
-const inset = () => { const c = $('card'), s = $('stage'); return wide.matches ? [Math.min(200, s.clientWidth * .15), 0] : [0, c.offsetHeight / 2 - 34]; };
-const open = i => {
-  const p = PIEZAS[cur = (i + PIEZAS.length) % PIEZAS.length];
-  $('c-n').textContent = p.n; $('c-d').textContent = p.d; $('c-s').innerHTML = p.s.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); $('c-m').textContent = `Manual Pemex Nivel 2, pág. ${p.m}`;
-  $('c-q').href = `index.html?pieza=${encodeURIComponent(p.n)}#contacto`;
-  $('card').hidden = false; $('card').scrollTop = 0; $('stage').classList.add('open'); api?.goTo(p.id, inset());
-};
-const close = () => { if (cur < 0) return; cur = -1; $('card').hidden = true; $('stage').classList.remove('open'); api?.goTo('general'); back?.focus({ preventScroll: true }); };
-$('pins').onclick = $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; back = $('chips').children[b.dataset.i]; open(+b.dataset.i); $('c-n').focus({ preventScroll: true }); };
-$('c-x').onclick = close; $('c-prev').onclick = () => open(cur - 1); $('c-next').onclick = () => open(cur + 1);
-addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-wide.onchange = () => { if (cur >= 0) open(cur); };
-$('scene').onkeydown = e => { const k = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.05], ArrowDown: [0, .05] }[e.key]; if (k && api) { e.preventDefault(); api.rotate(...k); used(); } if (api && '+=-'.includes(e.key)) { e.preventDefault(); near(e.key === '-' ? 1.3 : .77); } };
-const used = () => $('stage').classList.add('used'), near = f => { api?.zoom(f); used(); };
-$('tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Gira con un dedo, acerca con dos' : 'Arrastra para girar, usa la rueda para acercar';
-$('z-in').onclick = () => near(.68); $('z-out').onclick = () => near(1.47); $('z-reset').onclick = () => { if (!api) return; if (cur >= 0) close(); else api.reset(); };
-try {
-  const { createForecourt } = await import('./js/dispensarios.js');
-  api = globalThis.zona = await createForecourt($('scene'), { reduced: calm, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
-    const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
-    if (a.state.view !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
-    pins.forEach((b, i) => { const [x, y, ok] = a.project(PIEZAS[i].at); b.style.transform = `translate(${x - 22}px,${y - 22}px)`; b.style.visibility = ok && a.front(PIEZAS[i].at) && x > 16 && x < W - 16 && y > 96 && y < H - 84 ? '' : 'hidden'; });
-  } });
-  if (cur >= 0) open(cur);
-  $('stage').classList.add('on');
-} catch (e) { console.error(e); $('load').textContent = 'Tu navegador no pudo abrir el 3D. Te mostramos una imagen fija.';  }
-</script>
+<footer><div class="wrap"><p class="legal">Prototipo de diseño. Pemex, Pemex Magna, Pemex Premium, Pemex Diesel y Pemex Aditec son marcas de Petróleos Mexicanos. Entorno y texturas: Poly Haven (CC0).</p></div></footer>
+<script type="module" src="js/pagina3d.js"></script>
+<script>const ba = document.getElementById('ba'); ba.style.setProperty('--x', '50%'); document.getElementById('ba-range').oninput = e => ba.style.setProperty('--x', e.target.value + '%');</script>
 </body>
 </html>

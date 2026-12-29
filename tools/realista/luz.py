@@ -12,9 +12,18 @@ def den(a,k):
     return np.maximum(rd(S+k+'o.pfm'),0)
 for g in sys.argv[1:]:
     a=np.load(f'{S}lm_{g}.npy').copy(); a=den(a,g)
-    if g=='piso':
+    if g=='ext-calle': # rodadas y manchas del asfalto
+        n=a.shape[0]; yy,xx=np.mgrid[0:n,0:n]; X=(xx+.5)/n*160-76; Z=(yy+.5)/n*160-78; m=np.ones((n,n))
+        nz=lambda s,k:np.asarray(Image.fromarray((np.random.default_rng(k).random((s,s))*255).astype('uint8')).resize((n,n),3).filter(ImageFilter.GaussianBlur(3)),float)/255
+        m=.74+.22*nz(14,1)+.16*nz(90,2)+.14*nz(300,3); f=(Z>23.4)&(Z<35.6); l=(X>29.4)&(X<38.4)&~f
+        for c in(26.7,32.3):
+            for q in(-.85,.85): m*=1-.16*f*np.exp(-((Z-c-q)/.32)**2)
+        for c in(31.6,36.2):
+            for q in(-.85,.85): m*=1-.16*l*np.exp(-((X-c-q)/.32)**2)
+        a=a*m[...,None]
+    if g in('piso','ext-patio'):
         # juntas, desgaste, huellas y pintura: varían el color del concreto
-        n=a.shape[0]; rng=np.random.default_rng(3); yy,xx=np.mgrid[0:n,0:n]; X=(xx+.5)/n*46-24; Z=(yy+.5)/n*34-17  # coordenadas web
+        n=a.shape[0]; rng=np.random.default_rng(3); yy,xx=np.mgrid[0:n,0:n]; X0,PR=(-24,34) if g=='piso' else (-19,38); X=(xx+.5)/n*46+X0; Z=(yy+.5)/n*PR-17  # coordenadas web
         def nz(s,seed):
             r=np.random.default_rng(seed).random((s,s)); return np.asarray(Image.fromarray((r*255).astype('uint8')).resize((n,n),3).filter(ImageFilter.GaussianBlur(4)),float)/255
         m=.80+.16*nz(9,1)+.12*nz(40,2)+.10*nz(160,4)
@@ -29,5 +38,6 @@ for g in sys.argv[1:]:
         a=a*m[...,None]; line=np.zeros_like(m)
         for c in(-3.7,3.7,-11.1,11.1):
             u,w=np.abs(X-c),Z-9.2; line=np.maximum(line,((u<.14)&(w>-1)&(w<.35))|((w>=.35)&(w<1.15)&(u<(1.15-w)*.55)))
+        if g!='piso': line*=0  # en el exterior la pintura es parte del modelo
         line=line*(.55+.45*(nz(220,9)>.42)); a=a*(1+line[...,None]*(np.array([1.25,.80,.10])-1))
-    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{g}.webp',quality=95,method=5); print(g,os.path.getsize(f'{W}luz-{g}.webp')//1024,'KB',a.max())
+    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{g}.webp',quality=100 if g in('ext-techo','ext-totem') else 95,method=5); print(g,os.path.getsize(f'{W}luz-{g}.webp')//1024,'KB',a.max())

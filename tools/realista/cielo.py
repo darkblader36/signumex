@@ -5,4 +5,7 @@ def load(p): i=bpy.data.images.load(p); w,h=i.size; a=np.empty(w*h*4,'f4'); i.pi
 a,w,h=load(S+'sky4k.hdr'); a=np.roll(a,-int(round(w*35/360)),1); a=np.clip(a,0,None)
 print(np.percentile(a,[5,50,90,99])); np.save(S+'sky.npy',a)
 Image.fromarray((np.clip(a/1.0,0,1)**(1/2.2)*255).astype('uint8')).save(W+'cielo.jpg',quality=82)
-i=bpy.data.images.load(S+'pano.hdr'); i.scale(512,256); i.filepath_raw=W+'reflejos.hdr'; i.file_format='HDR'; i.save()
+import os
+for q,f in(('pano.hdr','reflejos.hdr'),('ext-pano.hdr','reflejos-ext.hdr')):
+    if not os.path.exists(S+q): continue
+    i=bpy.data.images.load(S+q); i.scale(512,256); i.filepath_raw=W+f; i.file_format='HDR'; i.save()
