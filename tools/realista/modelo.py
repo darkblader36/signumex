@@ -137,7 +137,7 @@ def dispenser(nums):
     M=base; copete(nums)
 def cyl0(x,y,z): lathe([(.011,0),(.011,.003),(.007,.005)],'acero',Matrix.Translation((x,y,z))@Matrix.Rotation(pi/2,4,'Y'),16)
 def copete(nums):
-    A,B,R,z0,h=.80,1.60,.12,2.10,.38   # fondo (x), ancho (y), radio, base, alto
+    A,B,R,z0,h=.85,1.44,.12,2.10,.38   # fondo (x), ancho (y), radio, base, alto
     shape([rr(A,B,R,10)],h-.02,'verde',Matrix.Translation((0,0,z0)),.006); shape([rr(A-.08,B-.08,R-.03,8)],.03,'negro',Matrix.Translation((0,0,z0-.02)),.004)
     shape([rr(A-.03,B-.03,R-.01,10),rr(A-.055,B-.055,R-.02,10)[::-1]],.012,'led',Matrix.Translation((0,0,z0-.013)))
     # sobrecubierta negra: rodea un extremo y termina en corte inclinado sobre ambas caras
@@ -151,7 +151,7 @@ def copete(nums):
     S0=e+q+.5; Lm=e+q+2*(b-r)
     def E(t): # avance del corte: curva abajo, recta a 61° arriba
         k=t*h; end=b-r+.02; c=.285 if True else 0
-        return e+q+(b-r)+ (.40 - ( .285-(k-.05)/math.tan(math.radians(61)) if k>.05 else .285+ .16*(1-k/.05)**2))+.12
+        return e+q+(b-r)+ (.48 - ( .285-(k-.05)/math.tan(math.radians(61)) if k>.05 else .285+ .16*(1-k/.05)**2))+.12
     nv=16; bm=bmesh.new(); rows=[]
     sm=[-S0+2*S0*i/90 for i in range(91)]
     for j in range(nv+1):
@@ -164,8 +164,8 @@ def copete(nums):
     shape([rr(A+.03,B+.0,R+.01,10)],.008,'negro',Matrix.Translation((0,.0,z0+h-.012)))
     global M; base=M.copy()
     # cara 0 mira a +X: verde a la izquierda del observador (−Y)... en la cara opuesta queda a la derecha
-    M=base; pemex(.80,FX(a+.004,-.17,z0+.125)); num(nums[0][0],FX(A/2,-.66,z0+.265))
-    M=base@Matrix.Rotation(pi,4,'Z'); pemex(.80,FX(a+.004,-.63,z0+.125)); num(nums[1][0],FX(A/2,.66,z0+.265)); M=base
+    M=base; pemex(.68,FX(a+.004,-.17,z0+.13)); num(nums[0][0],FX(A/2,-.605,z0+.262))
+    M=base@Matrix.Rotation(pi,4,'Z'); pemex(.68,FX(a+.004,-.53,z0+.13)); num(nums[1][0],FX(A/2,.605,z0+.262)); M=base
 def num(s,mx): text(s,.17,.003,'negro',mx)
 
 def isla():
@@ -175,7 +175,7 @@ def isla():
     for y,n in((1.15,(('5','87','91'),('6','87','91'))),(-1.35,(('7','87','91'),('8','87','91')))): M=base@Matrix.Translation((0,y,0)); dispenser(n)
     for y in(2.7,-2.7):
         M=base@Matrix.Translation((0,y,0)); lathe([(.25,0),(.25,2.55)],'alu',n=72); lathe([(.25,2.565),(.25,5.1)],'alu',n=72); lathe([(.246,2.54),(.246,2.58)],'hueco',n=72); lathe([(.275,0),(.275,.035),(.253,.045)],'acero',n=72)
-        for k in(0,1): patch(.2515,k*pi-.82,k*pi+.82,1.05,2.70,0,0,'senales')
+        for k in(0,1): patch(.2515,k*pi-.5,k*pi+.5,1.40,2.40,0,0,'senales')
         # extintor
         M=M@Matrix.Rotation(pi/2*(1 if y<0 else -1),4,'Z')@Matrix.Translation((.345,0,.62))
         lathe([(.0,0),(.07,0),(.08,.012),(.08,.40),(.074,.44),(.05,.475),(.028,.49),(.028,.51)],'rojo',n=48); patch(.0808,-1.0,1.0,.12,.36,0,0,'extintor'); cyl(.02,.035,0,0,.505,'acero'); box(.03,.028,.035,0,0,.555,'acero',.005)
@@ -185,6 +185,7 @@ def isla():
     M=base@Matrix.Translation((0,-3.38,0)); H=1.75
     prof=[(-.27,0),(.27,0),(.27,H-.2)]+[(.27-.12+.12*math.cos(t*pi/16),H-.2+.12*math.sin(t*pi/16)) for t in range(1,7)]+[(-.27,H)]
     for y in(-.29,.29): shape([[(x,z) for x,z in prof]],.02,'negro',Matrix(((1,0,0,0),(0,0,-1,y+.01),(0,1,0,0),(0,0,0,1))),.003)
+    cv=prof[2:]; shape([[(x*1.0+.001,z+.002) for x,z in cv]+[(x*1.045+.001,z+.016) for x,z in reversed(cv)]],.62,'verde',Matrix(((1,0,0,0),(0,0,-1,.31),(0,1,0,0),(0,0,0,1))),.002)
     tp=[(-.265,H-.52),(.265,H-.52)]+[(x*.98,z-.004) for x,z in prof[2:]]; shape([tp],.57,'negro',Matrix(((1,0,0,0),(0,0,-1,.285),(0,1,0,0),(0,0,0,1))),.003); box(.02,.56,1.3,0,0,.65,'negro',.002); box(.53,.57,.08,0,0,.04,'negro',.004); pemex(.36,FX(.2655,-.18,H-.38),.004); M2=M; M=M@Matrix.Rotation(pi,4,'Z'); pemex(.36,FX(.2655,-.18,H-.38),.004); M=M2
     for i in range(4):
         z=.08+i*.325

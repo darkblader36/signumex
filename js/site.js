@@ -58,6 +58,7 @@ $('form').onsubmit = e => {
   $('f-out').textContent = 'Esto es un prototipo: la solicitud no se envió. El envío se conecta en la versión final.';
 };
 
+const ask = new URLSearchParams(location.search).get('pieza'); if (ask) $('f-msg').value = `Me interesa: ${ask.slice(0, 60)}`;
 show(0, false);
 try {
   const { createStation } = await import('./station.js');

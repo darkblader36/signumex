@@ -4,17 +4,13 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { HDRLoader } from '../vendor/HDRLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 
-export const VIEWS = {
-  general:  { p: [6.0, 1.8, 3.1],    t: [.2, 1.62, .1],     h: 60 },
-  caratula: { p: [2.05, 1.75, 2.15], t: [.3, 1.52, 1.33],   h: 52 },
-  pistolas: { p: [1.5, 1.42, -.1],   t: [.34, 1.36, -1.0],   h: 50 },
-  copete:   { p: [3.4, 1.7, 3.3],    t: [.2, 2.12, .9],     h: 54 },
-  isla:     { p: [6.4, 1.75, 8.0],   t: [0, 1.5, 1.4],      h: 54 },
-};
+import { PIEZAS } from './piezas.js';
+export const VIEWS = { general: { p: [6.0, 1.8, 3.1], t: [.2, 1.62, .1], h: 60 } };
+for (const k of PIEZAS) VIEWS[k.id] = k;
 const RANGE = 12; // luz máxima guardada en los mapas (raíz cuadrada, 8 bits)
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export async function createForecourt(canvas, { reduced = false, onProgress = () => {} } = {}) {
+export async function createForecourt(canvas, { reduced = false, onProgress = () => {}, onFrame = () => {} } = {}) {
   const small = matchMedia('(max-width:700px)').matches, base = new URL('../3d/', import.meta.url).href;
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.5;
@@ -57,29 +53,32 @@ export async function createForecourt(canvas, { reduced = false, onProgress = ()
   });
   scene.add(glb.scene);
 
-  const S = { view: 'general', t: 1, yaw: 0, pitch: 0, dirty: true };
-  const cur = { p: new T.Vector3(...VIEWS.general.p), t: new T.Vector3(...VIEWS.general.t), h: 60 }, from = { p: new T.Vector3(), t: new T.Vector3(), h: 50 }, sph = new T.Spherical(), v = new T.Vector3();
+  const S = { view: 'general', t: 1, yaw: 0, pitch: 0, dirty: true, inset: [0, 0] };
+  const cur = { p: new T.Vector3(...VIEWS.general.p), t: new T.Vector3(...VIEWS.general.t), h: 60, x: 0, y: 0 }, from = { p: new T.Vector3(), t: new T.Vector3(), h: 50, x: 0, y: 0 }, sph = new T.Spherical(), v = new T.Vector3();
   const orbit = () => { v.copy(cur.p).sub(cur.t); sph.setFromVector3(v); sph.theta += S.yaw; sph.phi = clamp(sph.phi + S.pitch, .9, 1.62); return v.setFromSpherical(sph).add(cur.t); };
   const place = () => {
     const as = cam.aspect, tan = Math.tan(T.MathUtils.degToRad(cur.h) / 2);
-    cam.fov = clamp(T.MathUtils.radToDeg(2 * Math.atan(tan / Math.max(as, .72))), 24, 62); orbit(); v.y = Math.max(.5, v.y); cam.position.copy(v); cam.lookAt(cur.t); cam.updateProjectionMatrix();
+    cam.fov = clamp(T.MathUtils.radToDeg(2 * Math.atan(tan / Math.max(as, .72))), 24, 62); orbit(); v.y = Math.max(.5, v.y); cam.position.copy(v); cam.lookAt(cur.t);
+    const w = canvas.clientWidth, H = canvas.clientHeight; cam.setViewOffset(w, H, cur.x, cur.y, w, H);
   };
-  const goTo = k => { from.p.copy(orbit()); from.t.copy(cur.t); from.h = cur.h; S.yaw = S.pitch = 0; S.view = k; S.t = reduced ? 1 : 0; S.dirty = true; };
+  const goTo = (k, inset = [0, 0]) => { from.x = cur.x; from.y = cur.y; S.inset = inset; from.p.copy(orbit()); from.t.copy(cur.t); from.h = cur.h; S.yaw = S.pitch = 0; S.view = k; S.t = reduced ? 1 : 0; S.dirty = true; };
   const step = dt => {
     if (S.t >= 1 && !S.dirty) return false; S.dirty = false; S.t = Math.min(1, S.t + dt / 1.5);
     const q = VIEWS[S.view], e = ease(S.t);
-    if (S.t < 1) { cur.p.lerpVectors(from.p, v.set(...q.p), e); cur.t.lerpVectors(from.t, v.set(...q.t), e); cur.h = from.h + (q.h - from.h) * e; } else { cur.p.set(...q.p); cur.t.set(...q.t); cur.h = q.h; }
-    place(); R.render(scene, cam); return true;
+    if (S.t < 1) { cur.p.lerpVectors(from.p, v.set(...q.p), e); cur.t.lerpVectors(from.t, v.set(...q.t), e); cur.h = from.h + (q.h - from.h) * e; cur.x = from.x + (S.inset[0] - from.x) * e; cur.y = from.y + (S.inset[1] - from.y) * e; } else { cur.p.set(...q.p); cur.t.set(...q.t); cur.h = q.h; [cur.x, cur.y] = S.inset; }
+    place(); R.render(scene, cam); onFrame(api); return true;
   };
   const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2)); R.setSize(w, h, false); cam.aspect = w / h; S.dirty = true; };
   new ResizeObserver(resize).observe(canvas);
   let drag = null, seen = true, last = 0; canvas.style.touchAction = 'pan-y';
-  const rotate = (y, p) => { const m = S.view === 'general' || S.view === 'isla' ? .75 : .5; S.yaw = clamp(S.yaw + y, -m, m); S.pitch = clamp(S.pitch + p, -.3, .2); S.dirty = true; };
+  const rotate = (y, p) => { const m = S.view === 'general' ? .75 : .5; S.yaw = clamp(S.yaw + y, -m, m); S.pitch = clamp(S.pitch + p, -.3, .2); S.dirty = true; };
   canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', e => { if (!drag) return; rotate((drag[0] - e.clientX) * .004, (drag[1] - e.clientY) * .0025); drag = [e.clientX, e.clientY]; });
   for (const k of ['pointerup', 'pointercancel']) canvas.addEventListener(k, () => drag = null);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) S.dirty = true; }).observe(canvas);
+  const api = { state: S, goTo, rotate, step, info: R.info, hold: () => R.setAnimationLoop(null),
+    project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });
-  return { state: S, goTo, rotate, step, info: R.info, renderer: R, scene, hold: () => R.setAnimationLoop(null) };
+  return api;
 }
