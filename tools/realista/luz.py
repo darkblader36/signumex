@@ -10,6 +10,9 @@ def den(a,k):
     pfm(S+k+'.pfm',a); os.chmod(B+'/bin/oidnDenoise',0o755); r=subprocess.run([B+'/bin/oidnDenoise','-f','RTLightmap','--hdr',S+k+'.pfm','-o',S+k+'o.pfm'],env=env,capture_output=True,text=True)
     if r.returncode: print(r.stdout[-300:],r.stderr[-300:])
     return np.maximum(rd(S+k+'o.pfm'),0)
+if 'log-sombra' in sys.argv: # sombra del camión sobre la avenida: qué fracción de luz quita
+    sys.argv.remove('log-sombra'); a,b=(den(np.load(f'{S}lm_log-{k}.npy').copy(),k).mean(2) for k in('sombra','sombra0')); s=np.clip(1-a/np.maximum(b,1e-3),0,1); s[s<.02]=0
+    Image.fromarray((s*255+.5).astype('uint8')).resize((1024,480),1).convert('RGB').save(W+'sombra-camion.webp',quality=90); print('sombra',s.max())
 for g in sys.argv[1:]:
     a=np.load(f'{S}lm_{g}.npy').copy(); a=den(a,g)
     if g=='ext-calle': # rodadas y manchas del asfalto

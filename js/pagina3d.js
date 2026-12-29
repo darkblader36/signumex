@@ -12,7 +12,7 @@ $('stage').innerHTML = `
   <article class="card" id="card" hidden aria-labelledby="c-n">
     <button class="x" id="c-x" aria-label="Cerrar detalles"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 id="c-n" tabindex="-1"></h2><p id="c-d"></p><dl id="c-s"></dl><p class="src" id="c-m"></p>
-    <div class="nav"><button id="c-prev" aria-label="Pieza anterior"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button id="c-next" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><a class="btn" id="c-q">Cotizar esta pieza</a></div>
+    <div class="nav"><button id="c-prev" aria-label="Pieza anterior"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button id="c-next" aria-label="Pieza siguiente"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button><a class="btn" id="c-q">${Z.pedir?.[0] ?? 'Cotizar esta pieza'}</a></div>
   </article>`;
 const pagina = k => `${k}.html`, zonas = Object.entries(ZONAS);
 $('zonas').innerHTML = zonas.map(([k, z]) => `<a href="${pagina(k)}"${k === clave ? ' aria-current="page"' : ''}>${z.nombre}</a>`).join('');
@@ -24,8 +24,8 @@ const pins = [...$('pins').children];
 const inset = () => { const c = $('card'), s = $('stage'); return wide.matches ? [Math.min(200, s.clientWidth * .15), 0] : [0, c.offsetHeight / 2 - 34]; };
 const open = i => {
   const p = PIEZAS[cur = (i + PIEZAS.length) % PIEZAS.length];
-  $('c-n').textContent = p.n; $('c-d').textContent = p.d; $('c-s').innerHTML = p.s.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); $('c-m').textContent = `Manual Pemex Nivel 2, pág. ${p.m}`;
-  $('c-q').href = `index.html?pieza=${encodeURIComponent(p.n)}#contacto`;
+  $('c-n').textContent = p.n; $('c-d').textContent = p.d; $('c-s').innerHTML = p.s.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join(''); $('c-m').textContent = p.m ? `Manual Pemex Nivel 2, pág. ${p.m}` : Z.fuente;
+  $('c-q').href = `index.html?pieza=${encodeURIComponent(Z.pedir?.[1] ?? p.n)}#contacto`;
   $('card').hidden = false; $('card').scrollTop = 0; $('stage').classList.add('open'); api?.goTo(p.id, inset());
 };
 const close = () => { if (cur < 0) return; cur = -1; $('card').hidden = true; $('stage').classList.remove('open'); api?.goTo('general'); back?.focus({ preventScroll: true }); };
@@ -42,7 +42,7 @@ try {
   api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
     const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
     if (a.state.view !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
-    pins.forEach((b, i) => { const [x, y, ok] = a.project(PIEZAS[i].at); b.style.transform = `translate(${x - 22}px,${y - 22}px)`; b.style.visibility = ok && a.front(PIEZAS[i].at) && x > 16 && x < W - 16 && y > 96 && y < H - 84 ? '' : 'hidden'; });
+    pins.forEach((b, i) => { const [x, y, ok] = a.project(PIEZAS[i].at); b.style.transform = `translate(${x - 22}px,${y - 22}px)`; b.style.visibility = ok && a.front(PIEZAS[i].at, PIEZAS[i].f) && x > 16 && x < W - 16 && y > 96 && y < H - 84 ? '' : 'hidden'; });
   } });
   if (cur >= 0) open(cur);
   $('stage').classList.add('on');

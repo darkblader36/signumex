@@ -9,6 +9,8 @@ const ESCENAS = {
   dispensarios: { glb: 'dispensarios.glb', hdr: 'reflejos.hdr', luz: { isla: 'luz-isla', techo: 'luz-techo', tienda: 'luz-tienda', piso: 'luz-piso' } },
   exterior: { glb: 'exterior.glb', hdr: 'reflejos-ext.hdr', jardin: true, luz: { isla: 'luz-isla', techo: 'luz-ext-techo', totem: 'luz-ext-totem', tienda: 'luz-ext-tienda', jardin: 'luz-ext-jardin', pintura: 'luz-ext-pintura', patio: 'luz-ext-patio', calle: 'luz-ext-calle' } },
 };
+// Logistics: el camión se agrega a la misma escena exterior
+ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 const RANGE = 12; // luz máxima guardada en los mapas (raíz cuadrada, 8 bits)
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -23,8 +25,9 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const man = new T.LoadingManager(); man.onProgress = (_, n, t) => onProgress(n / t);
   const tl = new T.TextureLoader(man), tex = async (f, srgb, rep) => { const t = await tl.loadAsync(base + f); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   const lm = async ([g, f]) => { const t = await tex(f + '.webp'); t.flipY = false; t.channel = 1; if (!plano.test(g)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } return [g, t]; };
-  const [glb, pano, sky, piso, pisoN, conc, pasto, grava, luces] = await Promise.all([
-    new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder).loadAsync(base + E.glb), new HDRLoader(man).loadAsync(base + E.hdr),
+  const gl = new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder);
+  const [glb, extra, sombra, pano, sky, piso, pisoN, conc, pasto, grava, luces] = await Promise.all([
+    gl.loadAsync(base + E.glb), E.extra && gl.loadAsync(base + E.extra), E.sombra && tex(E.sombra[0]), new HDRLoader(man).loadAsync(base + E.hdr),
     tex('cielo.jpg', true), tex('piso.jpg', true, 1), tex('piso-n.jpg', false, 1), tex('concreto.jpg', true, 1), E.jardin && tex('pasto.jpg', true, 1), E.jardin && tex('grava.jpg', true, 1), Promise.all(Object.entries(E.luz).map(lm)),
   ]);
   const maps = Object.fromEntries(luces), metros = (t, m) => { const c = t.clone(); c.repeat.set(1 / m, 1 / m); c.needsUpdate = true; return c; };
@@ -44,9 +47,20 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       .replace('irradiance += getIBLIrradiance( geometryNormal );', '')
       .replace('radiance += iblRadiance;', 'radiance += iblRadiance; { float lz = dot( lightMapTexel.rgb * lightMapTexel.rgb, vec3( .33 ) ) * ' + RANGE.toFixed(1) + '; radiance *= smoothstep( -.02, .22, lz ) * .92 + .08; }'));
   }; m.customProgramCacheKey = () => lejos ? 'lejos' : 'cerca'; return m; };
+  if (extra) glb.scene.add(extra.scene);
+  // al comprimir quedan triángulos casi sin área que se dibujan como puntitos sobre lo demás: se descartan
+  const limpiar = g => {
+    const p = g.attributes.position, i = g.index; if (!i) return; const A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), keep = [];
+    for (let k = 0; k < i.count; k += 3) {
+      const [a, b, c] = [i.getX(k), i.getX(k + 1), i.getX(k + 2)]; A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b).sub(A); D.fromBufferAttribute(p, c).sub(A);
+      const lado = Math.max(B.length(), D.length(), B.distanceTo(D)); if (B.cross(D).length() > lado * lado * 1.7e-4) keep.push(a, b, c);
+    }
+    if (keep.length < i.count) g.setIndex(keep);
+  };
   const done = new Map(), grupos = new RegExp(`^(${Object.keys(maps).join('|')}|vidrio)`);
   glb.scene.traverse(o => {
-    if (!o.isMesh) return; let g = o; while (g && !grupos.test(g.name)) g = g.parent; const k = g ? g.name.match(/^[a-z]+/)[0] : 'isla', src = o.material, n = src.name.replace(/\W?\d+$/, ''), id = k + n;
+    // una malla sin textura solo trae las coordenadas de luz
+    if (!o.isMesh) return; const uv = o.geometry.attributes; if (!uv.uv1 && uv.uv) o.geometry.setAttribute('uv1', uv.uv); let g = o; while (g && !grupos.test(g.name)) g = g.parent; const k = g ? g.name.match(/^[a-z]+/)[0] : 'isla'; if (k === 'techo') limpiar(o.geometry); const src = o.material, n = src.name.replace(/\W?\d+$/, ''), id = k + n;
     if (!done.has(id)) {
       const m = src.clone(); m.side = T.FrontSide;
       if (n === 'vidrio') { m.transparent = true; m.opacity = .22; m.roughness = .02; m.envMapIntensity = 1.6; m.depthWrite = false; }
@@ -58,13 +72,18 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set('#cfe0a8'); } if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
+      if (n === 'pintura') m.color.set('#cdd0d1'); // blanco del camión, sin quemarse al sol
       if (E.jardin) m.emissiveIntensity *= { tabletas: .25, rojoluz: .15, acrilico: .3 }[n] ?? 1;
       for (const t of [m.map, m.emissiveMap]) if (t) t.anisotropy = aniso;
       done.set(id, m);
     }
-    o.material = done.get(id);
+    o.material = done.get(id); if (k === 'rotulo') { o.renderOrder = 2; o.material.transparent = true; o.material.depthWrite = false; }
   });
   scene.add(glb.scene);
+  if (sombra) { // sombra calculada del camión, encima del pavimento
+    const [, w, d, x, z] = E.sombra, s = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: 0, alphaMap: sombra, transparent: true, depthWrite: false, toneMapped: false }));
+    s.rotation.x = -Math.PI / 2; s.position.set(x, .012, z); s.renderOrder = 1; scene.add(s);
+  }
 
   /* ---------- cámara ----------
      General: gira 360° alrededor de la isla. La distancia va de una elipse pegada a la isla (acercamiento)
@@ -161,7 +180,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
 
   let seen = true, last = 0;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) S.dirty = true; }).observe(canvas);
-  const api = { state: S, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: a => { const dx = cam.position.x - a[0], dz = cam.position.z - a[2], n = zone.frente; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
+  const api = { state: S, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
     project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   touch(); resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });
