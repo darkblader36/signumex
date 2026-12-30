@@ -25,8 +25,28 @@ def rodadas(n): # rodadas y manchas del asfalto
 for f in sys.argv[1:]:
     g=f.removeprefix('n-'); RANGE=3 if g!=f else 12  # de noche hay menos luz: más precisión en lo oscuro
     a=np.load(f'{S}lm_{f}.npy').copy(); a=den(a,f)
-    if g!=f and g in('ext-calle','ext-jardin','log-sombra'): a=.3*a+.7*(a.mean(2)+.012)[...,None]*np.array([1.06,1,.84])  # el cielo azul teñía el pasto y las banquetas
+    if g!=f and g in('ext-calle','ext-jardin','log-sombra','plz-calle','plz-jardin'): a=.3*a+.7*(a.mean(2)+.012)[...,None]*np.array([1.06,1,.84])  # el cielo azul teñía el pasto y las banquetas
     if g=='ext-calle': a=a*rodadas(a.shape[0])[...,None]
+    if g=='plz-calle': # rodadas de la avenida
+        n=a.shape[0]; yy=(np.mgrid[0:n,0:n][0]+.5)/n*180-90; m=np.ones((n,n))
+        for c in(37.1,43.2):
+            for q in(-.85,.85): m*=1-.15*np.exp(-((yy-c-q)/.35)**2)
+        a=a*m[...,None]
+    if g=='plz-patio': # juntas del concreto, desgaste y rodadas de los carriles a 45°
+        import json; from PIL import ImageDraw
+        n=a.shape[0]; yy,xx=np.mgrid[0:n,0:n]; X=(xx+.5)/n*60-30; Y=32.5-(yy+.5)/n*65; rng=np.random.default_rng(3)
+        nz=lambda s,k:np.asarray(Image.fromarray((np.random.default_rng(k).random((s,s))*255).astype('uint8')).resize((n,n),3).filter(ImageFilter.GaussianBlur(3)),float)/255
+        co=Image.new('L',(n,n)); d=ImageDraw.Draw(co)
+        for p in json.load(open(S+'plz-conc.json')): d.polygon([((x+30)/60*n,(32.5-y)/65*n) for x,y in p],fill=255)
+        co=np.asarray(co)/255; m=.84+.14*nz(12,1)+.10*nz(60,2)+.09*nz(240,4)
+        U=((X-1.2)+(Y+20.4))/2**.5; V=(-(X-1.2)+(Y+20.4))/2**.5; j=np.ones((n,n)); w=.02
+        for t in(U,V): e=np.abs((t+1.8)%3.6-1.8); j*=1-.5*np.exp(-(e/w)**2)-.07*np.exp(-(e/.12)**2)
+        tone=np.random.default_rng(5).random((60,60)); j*=.955+.08*tone[((U+80+1.8)//3.6).astype(int)%60,((V+80+1.8)//3.6).astype(int)%60]
+        m*=1+(j-1)*co; largo=1/(1+(np.abs(V)/13)**6)
+        for c in(-6.6,-1.7,1.7,6.6):
+            for q in(-.78,.78): m*=1-.15*np.exp(-((U-c-q+.1*np.sin(V*.3))/.2)**2)*largo*(.6+.8*nz(60,7))
+            for i in range(20): cx,cz,r=c+rng.normal(0,.45),rng.uniform(-4,4),rng.uniform(.06,.2); m*=1-rng.uniform(.08,.28)*np.exp(-(((U-cx)**2+(V-cz)**2)/r**2)**1.5)
+        a=a*m[...,None]
     if g=='log-sombra': # tramo de avenida bajo el camión, de noche: x −20 a 27, z 23.45 a 35.55
         a=np.asarray(np.stack([np.asarray(Image.fromarray(a[...,q]).resize((1536,400),1)) for q in range(3)],2)); m=Image.fromarray(rodadas(2048).astype('f4')); k=2048/160; a=a*np.asarray(m.transform((1536,400),0,(47/1536*k,0,56*k,0,12.1/400*k,101.45*k),2))[...,None]
     if g in('piso','ext-patio'):
@@ -48,4 +68,4 @@ for f in sys.argv[1:]:
             u,w=np.abs(X-c),Z-9.2; line=np.maximum(line,((u<.14)&(w>-1)&(w<.35))|((w>=.35)&(w<1.15)&(u<(1.15-w)*.55)))
         if g!='piso': line*=0  # en el exterior la pintura es parte del modelo
         line=line*(.55+.45*(nz(220,9)>.42)); a=a*(1+line[...,None]*(np.array([1.25,.80,.10])-1))
-    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{f}.webp',quality=100 if g in('ext-techo','ext-totem') else 95,method=5); print(f,os.path.getsize(f'{W}luz-{f}.webp')//1024,'KB',a.max())
+    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{f}.webp',quality=100 if g in('ext-techo','ext-totem','plz-techo','plz-totem') else 95,method=5); print(f,os.path.getsize(f'{W}luz-{f}.webp')//1024,'KB',a.max())

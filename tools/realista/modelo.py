@@ -105,6 +105,7 @@ def nozzle(y,z,m):
     tube([s(.41,0),s(.408,-.06),s(.398,-.13),s(.392,-.17)],.021,m,[1.25,1,.95,1.05]); tube([s(.392,-.165),s(.388,-.2)],.0225,'plastico',poly=True)
     tube([s(.43,.03),s(.468,0),s(.47,-.06),s(.455,-.13),s(.4,-.168)],.0065,'plastico',res=3); tube([s(.42,.02),s(.443,-.03),s(.44,-.09),s(.43,-.12)],.0055,'acero',res=3)
     tube([s(.388,-.2),s(.386,-.255)],.0165,'acero',poly=True)
+DIE=False  # módulo de diésel
 def dispenser(nums):
     global M
     box(.62,1.10,.05,0,0,.025,'gris',.006); box(.54,1.0,.86,0,0,.47,'negro',.016,3)
@@ -126,14 +127,14 @@ def dispenser(nums):
         for i in range(12):
             c,r=i%3,i//3; yy=-.075+(c-1)*.04; zz=1.172+(1.5-r)*.036; box(.012,.031,.027,.374,yy,zz,'acero',.003); face(.027,.023,.3805,yy,zz,'teclado',(c/3+.03,1-(r+1)/4+.02,(c+1)/3-.03,1-r/4-.02))
         box(.03,.105,.16,.372,.085,1.172,'brillo',.01,3); box(.004,.07,.007,.3872,.085,1.142,'hueco',0); box(.004,.07,.004,.3872,.085,1.157,'led',0); text('Tarjeta',.022,.001,'letras',FX(.3872,.085,1.207))
-        box(.012,.375,.216,.362,0,.982,'negro',.005); face(.36,.2016,.3685,0,.982,'productos')
+        box(.012,.375,.216,.362,0,.982,'negro',.005); (face(.36,.2016,.3685,0,.982,'negro'),text('PEMEX',.035,.001,'letras',FX(.369,0,1.045)),text('Diesel',.085,.001,'letras',FX(.369,0,.97),F8)) if DIE else face(.36,.2016,.3685,0,.982,'productos')
         for a in(-.145,.145): lathe([(.0145,0),(.0145,.006),(.011,.008),(.010,.005)],'acero',Matrix.Translation((.368,a,1.045))@Matrix.Rotation(pi/2,4,'Y'),24)
-        for s,m in((-1,'verdeplas'),(1,'rojoplas')):
+        for s,m in((-1,'negro'),(1,'negro')) if DIE else((-1,'verdeplas'),(1,'rojoplas')):
             y=s*.36; shape([rr(.2,.40,.035,cy=1.21),rr(.15,.345,.025,cy=1.21)[::-1]],.055,'plastico',FX(.285,y),.007,3); face(.17,.37,.2925,y,1.21,'hueco'); box(.05,.12,.03,.31,y,1.05,'plastico',.006)
             nozzle(y,1.24,m)
             tube([(.386,y,.985),(.392,y,.86),(.43,y+s*.004,.60),(.43,y+s*.015,.36),(.41,y+s*.075,.25),(.375,y+s*.125,.42),(.345,y+s*.13,.95),(.325,y+s*.105,1.5),(.31,y+s*.085,1.93)],.0125,'hule',res=4,u=10)
             x,yy=.31,y+s*.085; cyl(.019,.05,x,yy,1.90,'hule'); cyl(.0165,.045,x,yy,1.95,'acero'); cyl(.024,.05,x,yy,1.995,'negro'); cyl(.0165,.06,x,yy,2.045,'acero')
-            text(nums[k][1+(s>0)],.05,.001,'letras',FX(.2905,y,1.45))
+            if nums[k][1]: text(nums[k][1+(s>0)],.05,.001,'letras',FX(.2905,y,1.45))
     M=base; copete(nums)
 def cyl0(x,y,z): lathe([(.011,0),(.011,.003),(.007,.005)],'acero',Matrix.Translation((x,y,z))@Matrix.Rotation(pi/2,4,'Y'),16)
 def copete(nums):

@@ -19,14 +19,14 @@ def eagle(k,s,x,y): # s: metros por unidad; (x,y): borde derecho y borde inferio
 at=lambda x,y,z=0:Matrix.Translation((x,y,z))
 def word(w,mx,depth,m='acrilico',bev=.004): return shape([[(a*w,(b-.0884)*w) for a,b in c] for c in PMX],depth,m,mx,bev,2)  # centrada en altura
 
-def faldon():
+def faldon(W=22.3,D=12.0,H=5.3,B=Matrix(),LX=(-9.4,-5.6,-1.9,1.9,5.6,9.4),LY=(-4,0,4)):
     global G,M
-    W,D,H=22.3,12.0,5.3; G='techo'
+    G='techo'; M=B; NJ=round(W/.6027)
     # plafón liso con juntas y luminarias
     quad(W-.12,D-.12,(0,0,H+.012),(-1,0,0),(0,1,0),'techo')
-    for i in range(1,37): quad(.008,D-.14,(-W/2+i*W/37,0,H+.010),(-1,0,0),(0,1,0),'junta')
-    for x in(-9.4,-5.6,-1.9,1.9,5.6,9.4):
-        for y in(-4,0,4): shape([rr(.62,.62,.03),rr(.54,.54,.02)[::-1]],.03,'blanco',at(x,y,H-.022),.003); quad(.55,.55,(x,y,H-.006),(-1,0,0),(0,1,0),'lampara')
+    for i in range(1,NJ): quad(.008,D-.14,(-W/2+i*W/NJ,0,H+.010),(-1,0,0),(0,1,0),'junta')
+    for x in LX:
+        for y in LY: shape([rr(.62,.62,.03),rr(.54,.54,.02)[::-1]],.03,'blanco',at(x,y,H-.022),.003); quad(.55,.55,(x,y,H-.006),(-1,0,0),(0,1,0),'lampara')
     # frente bajo negro ("pecho de paloma"), de 15 cm
     shape([rr(W,D,.12,6),rr(W-.2,D-.2,.05,6)[::-1]],.17,'negro',at(0,0,H-.03),.006)
     z0=H+.155; hh=.823; out=.475
@@ -59,11 +59,12 @@ def faldon():
         return o
     c30,s30=math.cos(math.radians(30)),.5
     for L,base in((W,at(0,-D/2,z0)),(D,at(W/2,0,z0)@Matrix.Rotation(pi/2,4,'Z')),(W,at(0,D/2,z0)@Matrix.Rotation(pi,4,'Z')),(D,at(-W/2,0,z0)@Matrix.Rotation(-pi/2,4,'Z'))):
-        M=base; P3=Matrix(((1,0,0,0),(0,-s30,-c30,0),(0,c30,-s30,0),(0,0,0,1)))   # x: derecha, y: hacia arriba del panel, z: hacia afuera
-        mid=[2.65,2.65,L-9.9-4*2.65-.14,2.65,2.65] if L>15 else [L-3*3.3-3*.02]
+        M=B@base; P3=Matrix(((1,0,0,0),(0,-s30,-c30,0),(0,c30,-s30,0),(0,0,0,1)))   # x: derecha, y: hacia arriba del panel, z: hacia afuera
+        mid=[2.65,2.65,L-9.9-4*2.65-.14,2.65,2.65] if L>20 else [L-4*3.3-.08,3.3] if L>14 else [L-3*3.3-3*.02] if L>10 else None
         xs=[(0,3.3),(3.32,6.62)]; a=6.64
-        for w in mid: xs.append((a,a+w)); a+=w+.02
-        xs.append((L-3.3,L))
+        for w in mid or[]: xs.append((a,a+w)); a+=w+.02
+        if mid: xs.append((L-3.3,L))
+        else: xs=[(0,3.3),(3.32,L)]
         cut=endcut(L); body=Polygon(cut+[(-x,y) for x,y in reversed(cut)])
         for i,(a,b) in enumerate(xs):
             g=body.intersection(rbx(a-L/2,-.01,b-L/2,P+.01)); solid(g,.016,'verde',P3@at(0,0,-.012),.0025)

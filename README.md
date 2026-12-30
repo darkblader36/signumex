@@ -8,7 +8,7 @@ Sitio estático con una estación de servicio en 3D (Three.js). No necesita comp
 
 Pemex y sus marcas pertenecen a Petróleos Mexicanos. Signumex y sus logotipos pertenecen a sus titulares.
 
-## Zonas en 3D realista (`dispensarios.html`, `totem.html`, `faldon.html`, `logistics.html`)
+## Zonas en 3D realista (`estacion.html`, `dispensarios.html`, `totem.html`, `faldon.html`, `logistics.html`)
 
 - `js/zonas.js`: textos, medidas, botones y cámaras de cada zona. Aquí se edita el contenido.
 - `js/visor3d.js`: motor 3D (giro, zoom, luz). `js/pagina3d.js`: botones y fichas. `css/visor.css`: estilos.
@@ -20,7 +20,7 @@ Antes de publicar cambios: `python3 tools/version.py` (evita que los navegadores
 
 El botón «Ver de noche» (o `?noche` en la dirección) cambia los mapas de luz (`luz-n-…`), los reflejos (`reflejos-n…`) y el cielo (`cielo-noche.jpg`). Esos archivos solo se descargan al pedir la noche. La elección se recuerda entre páginas. Lo que se enciende está en `LUCES` (`js/visor3d.js`) y en `tools/realista/noche.py`; la fila «De noche» de cada ficha es el campo `l` de `js/zonas.js`.
 
-Para recalcular la noche: `cielo_noche.py`, `noche.py`, `NOCHE=1 hornear.py <grupo> <tamaño> <muestras>` y `pano` por cada `ESCENA` (`est`, `ext`, `log`), `luz.py n-<grupo>` y `cielo.py noche`.
+Para recalcular la noche: `cielo_noche.py`, `noche.py`, `NOCHE=1 hornear.py <grupo> <tamaño> <muestras>` y `pano` por cada `ESCENA` (`est`, `ext`, `log`, `plz`), `luz.py n-<grupo>` y `cielo.py noche`.
 
 ### Cómo se generan
 
@@ -32,4 +32,5 @@ Modelo, luz y sombras calculados en Blender (`pip install bpy`) y guardados en `
 4. `luz.py isla techo tienda piso`, `cielo.py`, `exportar.py`.
 5. Exterior: `contornos.js <TRABAJO>/dc`, `tabletas.py manual.pdf`, `exterior.py`; después, con `ESCENA=ext`, `hornear.py uv`, `hornear.py pano`, `hornear.py <techo|totem|tienda|jardin|pintura|patio|calle> …`, `luz.py ext-<grupo>`, `exportar.py` y `aligerar.mjs`.
 6. Camión de Logistics: `rotulos.js <TRABAJO>/dc`, `camion.py`; después, con `ESCENA=log`, `hornear.py uv`, `hornear.py <sombra|sombra0|rotulo|tractor|remolque> …`, `hornear.py pano`, `luz.py log-sombra log-rotulo log-tractor log-remolque`, `cielo.py`, `exportar.py` y `aligerar.mjs`. Lleva solo el logotipo de Signumex Logistics.
-7. `comparar.js nuevo` y `comparar.js actual`: imágenes de comparación.
+7. Estación completa: `plaza.py` (medidas del plano de conjunto; fachadas y piso alto son propuesta; piedras `stone_tile_wall` y `granite_tile` de Poly Haven); después, con `ESCENA=plz`, los mismos pasos: `hornear.py uv`, cada grupo y `pano`, `luz.py plz-<grupo>`, `cielo.py`, `exportar.py` y `aligerar.mjs`.
+8. `comparar.js nuevo` y `comparar.js actual`: imágenes de comparación.

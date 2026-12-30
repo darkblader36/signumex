@@ -3,7 +3,7 @@ E=os.environ.get('ESCENA','est')
 S=__import__('os').environ['TRABAJO']+'/'; bpy.ops.wm.open_mainfile(filepath=S+('lm.blend' if E=='est' else E+'-lm.blend'))
 for m in bpy.data.materials:
     for n in list(m.node_tree.nodes) if m.node_tree else []:
-        if n.type=='TEX_IMAGE' and m.name.split('.')[0] in('piso','concreto'): m.node_tree.nodes.remove(n)  # texturas repetidas: se cargan aparte
+        if n.type=='TEX_IMAGE' and m.name.split('.')[0] in('piso','concreto','piedra','pizarra'): m.node_tree.nodes.remove(n)  # texturas repetidas: se cargan aparte
 for o in list(bpy.data.objects):
     if o.type=='LIGHT': bpy.data.objects.remove(o)
     elif o.type=='MESH' and o.data.uv_layers: o.data.uv_layers.active_index=0; o.data.uv_layers[0].active_render=True

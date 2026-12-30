@@ -12,6 +12,8 @@ LUZ={('techo','lampara'):42,('techo','led'):5,('techo','verde'):.95,('techo','ac
  ('totem','led'):6,('totem','acrilico'):2.4,('totem','rojoluz'):1.6,('totem','tabletas'):1.7,
  ('isla','led'):5,('isla','letras'):.9,('isla','verde'):.45,('isla','lcd'):1.3,('isla','panel'):1.0,('isla','agua'):.35,
  ('tienda','luztienda'):22,('tienda','led'):5,('tienda','letras'):2.4,
+ ('plaza','luztienda'):22,('plaza','luzplaza'):26,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,
+ ('diesel','led'):5,('diesel','letras'):.9,('diesel','verde'):.45,('diesel','lcd'):1.3,('diesel','panel'):1.0,('diesel','agua'):.35,
  ('tractor','faro'):5,('tractor','ambar'):3,('tractor','calavera'):1.6,('remolque','ambar'):3,('remolque','calavera'):2.6}
 hecho={}
 for o in bpy.data.objects:
@@ -26,8 +28,9 @@ for o in bpy.data.objects:
             for l in list(e.links): t.links.remove(l)
             if s:
                 L=b.inputs['Base Color'].links
-                if k[1] not in('led','lampara','luztienda'):
-                    if L: t.links.new(L[0].from_socket,e)
+                if k[1] not in('led','lampara','luztienda','luzplaza','lineaplaza'):
+                    if k[1]=='cristalb': e.default_value=(1,.62,.27,1)
+                    elif L: t.links.new(L[0].from_socket,e)
                     else: e.default_value=b.inputs['Base Color'].default_value
                 b.inputs['Emission Strength'].default_value=s
             else: b.inputs['Emission Strength'].default_value=0
@@ -35,8 +38,11 @@ for o in bpy.data.objects:
         o.data.materials[i]=hecho[k]
 def foco(n,p,t,w,ang,col,r=.12,bl=.6):
     l=bpy.data.lights.new(n,'SPOT'); l.energy=w; l.spot_size=math.radians(ang); l.spot_blend=bl; l.color=col; l.shadow_soft_size=r; o=bpy.data.objects.new(n,l); sc.collection.objects.link(o); o.location=p; o.rotation_euler=(Vector(t)-Vector(p)).to_track_quat('-Z','Y').to_euler()
-if E!='est':
-    CAL=(1,.72,.42)
+CAL=(1,.72,.42)
+if E=='plz':
+    for x,y in((-28.15,20),(-28.15,2),(-28.15,-17),(28.15,22),(28.15,4),(28.15,-14),(-13,30.65),(9.5,30.65)): foco('arbotante',(x,y,5.9),(x*.97,y*.97,0),900,150,(1,.80,.55))
+    for x in(-46,-20,6,32): foco('farol',(x,-46,8.5),(x,-44.6,0),2600,150,CAL)
+elif E!='est':
     for x in(-33.5,-16,19,46): foco('farol',(x,-35.4,8.5),(x,-34.2,0),2600,150,CAL)
     foco('farol',(1.5,-37.5,8.5),(1.5,-33.6,0),2600,150,CAL); foco('farol',(37.8,-6,8.5),(36.6,-6,0),2600,150,CAL); foco('farol',(37.8,22,8.5),(36.6,22,0),2600,150,CAL)
 if E=='log':

@@ -11,6 +11,9 @@ const ESCENAS = {
 };
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
+// Estación completa, según el plano de conjunto (tools/realista/plaza.py)
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 240, 580], postes: [[-46, 47.6, 1], [-20, 47.6, 1], [6, 47.6, 1], [32, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+  luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
 const MODOS = {
@@ -22,6 +25,7 @@ const LUCES = {
   techo: { lampara: 3, led: 1.1, verde: .8, acrilico: 1.15, rojoluz: .72 },
   totem: { led: 1.1, acrilico: 1.15, rojoluz: .72, tabletas: .9 },
   isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
+  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3 }, diesel: { led: 1, letras: .75, verde: .3, lcd: .8, panel: .6, agua: .3 },
   tienda: { luztienda: 3, led: 1.1, letras: 1 },
   tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
 };
@@ -35,7 +39,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.5;
   if (E.jardin) { R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1; } // al sol, este tono conserva los colores de marca
-  const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .05, 400), aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, E.cerca || .05, E.cerca ? 1000 : 400), aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
   const man = new T.LoadingManager(); man.onProgress = (_, n, t) => onProgress(n / t);
   const tl = new T.TextureLoader(man), tex = async (f, srgb, rep) => { const t = await tl.loadAsync(base + f); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   const lm = async ([g, f]) => { const t = await tex(f + '.webp'); t.flipY = false; t.channel = 1; if (!plano.test(g)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } return [g, t]; };
@@ -51,15 +55,17 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const [glb, extra, luz0, piso, pisoN, conc, pasto, grava] = await Promise.all([
     gl.loadAsync(base + E.glb), E.extra && gl.loadAsync(base + E.extra), cargar(inicio), tex('piso.jpg', true, 1), tex('piso-n.jpg', false, 1), tex('concreto.jpg', true, 1), E.jardin && tex('pasto.jpg', true, 1), E.jardin && tex('grava.jpg', true, 1),
   ]);
+  const piedra = E.piedra && Object.fromEntries(await Promise.all([['piedra', 4], ['pizarra', 3]].map(async ([k, m]) => { const t = await Promise.all([tex(k + '.jpg', true, 1), tex(k + '-n.jpg', false, 1)]); return [k, t.map(x => { x.flipY = false; x.repeat.set(1 / m, 1 / m); return x; })]; })));
   const maps = luz0.luces, metros = (t, m) => { const c = t.clone(); c.repeat.set(1 / m, 1 / m); c.needsUpdate = true; return c; };
   piso.flipY = pisoN.flipY = conc.flipY = false;
 
   // La luz difusa viene del mapa; el entorno solo aporta reflejos, atenuados donde hay sombra
+  const F = i => (E.fundido || [4, 2, 46, 74])[i].toFixed(1);
   const patch = (m, lejos) => { m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRango, uUmbral;');
     if (lejos) { // el suelo se funde con el paisaje a lo lejos
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuelo = ( modelMatrix * vec4( position, 1. ) ).xz;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a *= 1. - smoothstep( 46., 74., distance( vSuelo, vec2( 4., 2. ) ) );');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.a *= 1. - smoothstep( ${F(2)}, ${F(3)}, distance( vSuelo, vec2( ${F(0)}, ${F(1)} ) ) );`);
     }
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps
       .replace(/vec3 lightMapIrradiance = [^;]+;/, 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * uRango * PI;')
@@ -88,7 +94,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
-        if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set('#cfe0a8'); } if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
+        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) m.envMapIntensity = 4; if (n === 'hoja') m.side = T.DoubleSide; if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
+        if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? '#b9c79c' : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
       if (n === 'pintura') m.color.set('#cdd0d1'); // blanco del camión, sin quemarse al sol
@@ -113,7 +120,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     const metal = new T.MeshStandardMaterial({ color: '#5d6266', roughness: .6, metalness: .3 }), foco = new T.MeshBasicMaterial({ color: '#dfe2e4' }), cil = (r, l) => new T.CylinderGeometry(r, r * 1.3, l, 10), caja = new T.BoxGeometry(.62, .1, .26); deNoche.userData.foco = foco; deNoche.userData.metal = metal;
     const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [s, a] of [[0, 1], [.08, .62], [.22, .2], [.5, .05], [1, 0]]) gr.addColorStop(s, `rgba(255,255,255,${a})`); x2.fillStyle = gr; x2.fillRect(0, 0, 128, 128);
     const halo = (x, y, z, d, color, o) => { const s = new T.Sprite(new T.SpriteMaterial({ map: deNoche.userData.h ??= new T.CanvasTexture(cv), color, opacity: o, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); s.position.set(x, y, z); s.scale.setScalar(d); s.renderOrder = 5; deNoche.add(s); return s; };
-    for (const [x, z, l] of FAROLES) {
+    for (const [x, y, z] of E.halos || []) halo(x, y, z, 2.2, '#ffe2b4', .8);
+    for (const [x, z, l] of E.postes || FAROLES) {
       const cruza = l !== 0, b = new T.Group(), p = new T.Mesh(cil(.075, 8.4), metal), br = new T.Mesh(cil(.045, 1.6), metal), f = new T.Mesh(caja, metal), v = new T.Mesh(new T.PlaneGeometry(.5, .2), foco);
       p.position.y = 4.2; br.rotation.z = Math.PI / 2 - .12; br.position.set(-.75, 8.45, 0); f.position.set(-1.55, 8.58, 0); v.rotation.x = Math.PI / 2; v.position.set(-1.55, 8.52, 0); b.add(p, br, f, v); b.position.set(x, 0, z); if (cruza) b.rotation.y = -Math.PI / 2; scene.add(b);
       halo(x - (cruza ? 0 : 1.55), 8.5, z - (cruza ? 1.55 : 0), 3.4, '#ffd9a0', .85);
@@ -127,7 +135,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     for (const m of done.values()) {
       const { g, n: nom, dia } = m.userData, w = LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];
       if (!n) { m.emissive.copy(dia.e); m.emissiveIntensity = dia.i; m.emissiveMap = dia.m; }
-      else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda)$/.test(nom)) { m.emissiveMap = m.map; m.emissive.copy(dia.c); } }
+      else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda|luzplaza|lineaplaza)$/.test(nom)) { m.emissiveMap = m.map; nom === 'cristalb' ? m.emissive.set('#ffcf8f') : m.emissive.copy(dia.c); } }
       else m.emissiveIntensity = 0;
       m.color.copy(dia.c); if (n && nom === 'pasto') m.color.multiply(new T.Color('#6d7a72')); // de noche el pasto pierde color
       m.needsUpdate = true;
@@ -157,7 +165,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     if (S.view === 'general') {
       const n = S.now, s = Math.sin(n.ph), dx = Math.sin(n.th), dz = Math.cos(n.th), a = reach(n.t, dx, dz, NEAR), b = reach(n.t, dx, dz, FAR), r = a * (b / a) ** n.z;
       live.t.copy(n.t); live.p.set(n.t.x + dx * r, clamp(n.t.y + r * Math.cos(n.ph) / s, YL[0], YL[1]), n.t.z + dz * r); live.h = G.h;
-      if (zone.techos) { const [z0, z1, y] = zone.techos, k = T.MathUtils.smoothstep(-live.p.z, -z0, -z1); live.p.y = Math.max(live.p.y, y * k); } // por atrás pasa sobre la tienda
+      if (zone.techos) { const [z0, z1, y] = zone.techos, k = T.MathUtils.smoothstep(-live.p.z, -z0, -z1); live.p.y = Math.max(live.p.y, y * k); }
+      if (zone.barda) { const [bx, bz, y] = zone.barda, k = Math.max(T.MathUtils.smoothstep(Math.abs(live.p.x), bx - 5, bx), T.MathUtils.smoothstep(-live.p.z, bz - 5, bz)); live.p.y = Math.max(live.p.y, y * k); } // por atrás pasa sobre la tienda
     } else {
       const q = VIEWS[S.view]; live.t.set(...q.t); v.set(...q.p).sub(live.t); sph.setFromVector3(v); sph.theta += S.dn.th; sph.phi = clamp(sph.phi + S.dn.ph, .9, Math.max(1.62, sph.phi)); sph.radius *= S.dn.z; live.p.setFromSpherical(sph).add(live.t); live.p.y = Math.max(.4, live.p.y); live.h = q.h;
     }
@@ -237,7 +246,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
 
   let seen = true, last = 0;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) S.dirty = true; }).observe(canvas);
-  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
+  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
     project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   touch(); resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });
