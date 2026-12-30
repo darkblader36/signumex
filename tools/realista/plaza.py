@@ -1,4 +1,4 @@
-# Estación completa según el plano de conjunto: despacho a 45°, diésel al fondo, tótem, plaza comercial de piedra gris (propuesta: el plano no trae fachadas ni planta alta), bardas, jardines y estacionamiento.
+# Estación completa según el plano de conjunto: despacho a 45°, diésel al fondo, tótem, plaza comercial de piedra gris (propuesta), bardas, jardines y estacionamiento.
 # El centro del predio (60 × 65 m) es el origen. La avenida queda en −Y. El plano no se incluye en el repositorio.
 import os,sys
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'exterior.py')).read())
@@ -39,14 +39,8 @@ def guarda(y,x=0,w=1.0):
         for z in(.36,.52): cyl(.0462,.085,x+s,y,z,'amarillo',.001)
 def base_isla(L,w=1.3):
     shape([rr(w,L,.3,10)],.2,'concreto',Matrix(),.012); shape([rr(w+.015,L+.015,.305,10)],.145,'amarillo',Matrix.Translation((0,0,.018)),.004)
-def modulo(nums,top): # una isla del plano: dispensario al centro, columnas, extintor, mueble de aceites y agua y aire
-    global M
-    base_isla(5.3); b=Matrix.Translation((0,0,.2)); M=b; dispenser(nums)
-    for y in(1.45,-1.45):
-        M=b@Matrix.Translation((0,y,0)); lathe([(.2,0),(.2,2.55)],'alu',n=48); lathe([(.2,2.565),(.2,top-.2)],'alu',n=48); lathe([(.196,2.54),(.196,2.58)],'hueco',n=48); lathe([(.225,0),(.225,.035),(.203,.045)],'acero',n=48)
-        for k in(0,1): patch(.2015,k*pi-.62,k*pi+.62,1.40,2.40,0,0,'senales')
-    M=b@Matrix.Translation((.0,-1.45,0))@Matrix.Rotation(-pi/2,4,'Z')@Matrix.Translation((.29,0,.62)); lathe([(0,0),(.07,0),(.08,.012),(.08,.40),(.074,.44),(.05,.475),(.028,.49),(.028,.51)],'rojo',n=32); patch(.0808,-1.0,1.0,.12,.36,0,0,'extintor')
-    M=b@Matrix.Translation((0,-2.15,0)); H=1.6
+def mueble(): # exhibidor de aceites
+    global M; H=1.6
     prof=[(-.27,0),(.27,0),(.27,H-.2)]+[(.15+.12*math.cos(t*pi/16),H-.2+.12*math.sin(t*pi/16)) for t in range(1,7)]+[(-.27,H)]; Q=lambda y:Matrix(((1,0,0,0),(0,0,-1,y),(0,1,0,0),(0,0,0,1)))
     for y in(-.29,.30): shape([prof],.02,'negro',Q(y),.003)
     shape([[(x+.001,z+.002) for x,z in prof[2:]]+[(x*1.045+.001,z+.016) for x,z in reversed(prof[2:])]],.62,'verde',Q(.31),.002); box(.02,.56,1.3,0,0,.65,'negro',.002); box(.53,.57,.08,0,0,.04,'negro',.004); box(.52,.57,.42,0,0,H-.31,'negro',.004); m=M
@@ -57,24 +51,57 @@ def modulo(nums,top): # una isla del plano: dispensario al centro, columnas, ext
         if i: box(.53,.57,.012,0,0,z,'negro',.002)
         for s in(1,-1):
             for j in range(5): bottle(s*.155,-.216+j*.108,z+.008,s)
+def isla_plano(L=3.5,W=1.2,c=.88): # isla del plano: angosta al centro
+    n,m=.96,1.2; P=Polygon([(-W/2,-L/2),(W/2,-L/2),(W/2,-m),(c/2,-n),(c/2,n),(W/2,m),(W/2,L/2),(-W/2,L/2),(-W/2,m),(-c/2,n),(-c/2,-n),(-W/2,-m)]).buffer(-.12).buffer(.24).buffer(-.12)
+    C=lambda g:[list(g.exterior.coords)[:-1][::1 if g.exterior.is_ccw else -1]]
+    shape(C(P),.2,'concreto',Matrix(),.012); shape(C(P.buffer(.0075)),.145,'amarillo',Matrix.Translation((0,0,.018)),.004); guarda(L/2+.3); guarda(-L/2-.3)
+def satelite(): # segundo surtidor del tráiler: silueta inclinada y filo verde como el mobiliario del manual
+    global M; W,H=.70,1.92; w=W/2; r=.13; b=M.copy(); h=H-.16
+    top=[(w-r+r*math.cos(t*pi/20),h-r+r*math.sin(t*pi/20)) for t in range(0,9)]+[(-w,H)]
+    box(.34,W-.04,.05,0,0,.025,'hueco',.004); shape([[(-w,.05),(w,.05)]+top],.36,'negro',FX(-.18),.012,3)
+    e=[(w,.05)]+top; o=[(w+.022,.05)]+[(w-r+(r+.022)*math.cos(t*pi/20),h-r+(r+.022)*math.sin(t*pi/20)) for t in range(0,9)]+[(-w,H+.022)]
+    shape([e+o[::-1]],.385,'verde',FX(-.1925),.003); box(.385,.05,H-.03,0,-w-.012,(H-.03)/2+.05,'alu',.018,4)
+    for k in(0,1):
+        M=b@Matrix.Rotation(k*pi,4,'Z'); pemex(.46,FX(.181,-.25,1.60),.006)
+        shape([rr(.60,.86,.03,cy=1.10)],.022,'plastico',FX(.172),.006,3)
+        shape([rr(.55,.46,.02,cy=.37)],.014,'gris',FX(.174),.003); face(.52,.4085,.1885,0,.37,'tapa')
+        text('Diesel',.09,.002,'letras',FX(.1945,-.085,1.30),F8); box(.006,.24,.008,.195,-.085,1.235,'verde',0)
+        y=.18; shape([rr(.2,.44,.035,cy=1.21),rr(.156,.39,.025,cy=1.21)[::-1]],.03,'gris',FX(.186,y),.006,3); face(.17,.40,.1952,y,1.21,'hueco'); box(.05,.12,.03,.21,y,1.03,'plastico',.006)
+        m=M; M=m@Matrix.Translation((-.10,0,0)); nozzle(y,1.24,'negro')
+        tube([(.386,y,.985),(.392,y,.86),(.43,y-.004,.62),(.44,y-.03,.38),(.43,y-.12,.24),(.42,y-.23,.24),(.41,y-.36,.38),(.39,y-.45,.70),(.36,y-.47,1.10),(.335,y-.47,1.42),(.30,y-.47,1.50)],.0125,'hule',res=4,u=10)
+        M=m; box(.03,.07,.09,.19,y-.47,1.50,'acero',.01,3)
+    M=b
+def bote(): # contenedor de basura del manual: negro mate, interior verde y boca en V
+    Q=Matrix(((1,0,0,0),(0,0,-1,.165),(0,1,0,0),(0,0,0,1))); a=.175
+    shape([[(-a,.03),(a,.03),(a,.97),(0,.79),(-a,.97)]],.33,'negro',Q,.004); box(.31,.29,.03,0,0,.015,'hueco',0)
+    shape([[(a,.97),(0,.79),(-a,.97),(-a,.985),(0,.806),(a,.985)][::-1]],.31,'verde',Q@Matrix.Translation((0,0,.01)),0)
+    for x in(-a,a):
+        for y in(-.165,.165): box(.022,.022,.955,x*.985,y*.985,.507,'verde',.004)
+def poste(): # extintor y paro de emergencia
+    global M; m=M; cyl(.09,.015,0,0,0,'acero'); cyl(.045,1.62,0,0,.01,'alu',.006); box(.09,.16,.18,.05,0,1.42,'amarillo',.012,3)
+    M=m@Matrix.Translation((.095,0,1.42))@Matrix.Rotation(pi/2,4,'Y'); lathe([(.028,0),(.028,.02),(.042,.024),(.042,.036),(.03,.046)],'rojo',n=28)
+    M=m@Matrix.Translation((.135,0,.55)); lathe([(0,0),(.07,0),(.08,.012),(.08,.40),(.074,.44),(.05,.475),(.028,.49),(.028,.51)],'rojo',n=32); patch(.0808,-1.0,1.0,.12,.36,0,0,'extintor'); cyl(.02,.035,0,0,.505,'acero'); box(.03,.028,.035,0,0,.555,'acero',.005)
+    tube([(0,.01,.565),(0,-.06,.585),(0,-.13,.575)],.008,'negro'); tube([(0,.03,.55),(0,.10,.56),(.0,.135,.45),(.0,.12,.2),(0,.10,.1)],.0095,'hule'); box(.06,.05,.03,-.09,0,.4,'acero',.004); M=m
+def modulo(nums,top): # una isla del plano: dispensario al centro, columnas, extintor, mueble de aceites y agua y aire
+    global M
+    base_isla(5.3); b=Matrix.Translation((0,0,.2)); M=b; dispenser(nums)
+    for y in(1.45,-1.45):
+        M=b@Matrix.Translation((0,y,0)); lathe([(.2,0),(.2,2.55)],'alu',n=48); lathe([(.2,2.565),(.2,top-.2)],'alu',n=48); lathe([(.196,2.54),(.196,2.58)],'hueco',n=48); lathe([(.225,0),(.225,.035),(.203,.045)],'acero',n=48)
+        for k in(0,1): patch(.2015,k*pi-.62,k*pi+.62,1.40,2.40,0,0,'senales')
+    M=b@Matrix.Translation((.0,-1.45,0))@Matrix.Rotation(-pi/2,4,'Z')@Matrix.Translation((.29,0,.62)); lathe([(0,0),(.07,0),(.08,.012),(.08,.40),(.074,.44),(.05,.475),(.028,.49),(.028,.51)],'rojo',n=32); patch(.0808,-1.0,1.0,.12,.36,0,0,'extintor')
+    M=b@Matrix.Translation((0,-2.15,0)); mueble()
     M=b@Matrix.Translation((0,2.2,0)); box(.26,.30,1.12,0,0,.56,'negro',.012,3); box(.32,.34,.10,.02,0,1.15,'negro',.02,3,Matrix.Rotation(-.25,4,'Y')); face(.27,.4745,.1312,0,.78,'agua'); box(.012,.3,.006,.13,0,.5,'led',0)
     M=Matrix(); guarda(2.95); guarda(-2.95)
 def despacho():
     global G,M
     faldon(15.42,7.35,HC,CAN,(-5.6,-1.9,1.9,5.6),(-1.9,1.9)); G='isla'; modulo((('1','87','91'),('2','87','91')),HC)
     G='diesel'; global DIE; D=Matrix.Translation((.2,24.6,0))@Matrix.Rotation(pi/2,4,'Z'); DIE=True; k=len(GR.get('diesel',[]))
-    base_isla(4.4); M=Matrix.Translation((0,0,.2)); dispenser((('5','',''),('6','',''))); M=Matrix(); guarda(2.6); guarda(-2.6)
-    M=Matrix.Translation((0,1.45,.2)); box(.26,.30,1.12,0,0,.56,'negro',.012,3); face(.27,.4745,.1312,0,.78,'agua'); M=Matrix()
+    T=Matrix.Translation; isla_plano(); M=T((0,0,.2)); dispenser((('5','',''),('6','','')))
+    M=T((0,1.4,.2)); box(.26,.30,1.12,0,0,.56,'negro',.012,3); box(.32,.34,.10,0,0,1.15,'negro',.02,3); face(.27,.4745,.1312,0,.78,'agua'); M=M@Matrix.Rotation(pi,4,'Z'); face(.27,.4745,.1312,0,.78,'agua')
+    M=T((0,-1.4,.2)); poste(); M=T((0,-2.62,0)); mueble(); M=T((0,2.5,0)); bote(); M=Matrix()
     for x in(6.0,-6.0): # satélites para el segundo tanque del tráiler
-        def T(f):
-            n=len(GR['diesel']); f()
-            for o in GR['diesel'][n:]: o.data.transform(Matrix.Translation((x,0,0)))
-        def sat():
-            global M
-            base_isla(3.6,1.2); guarda(2.2); guarda(-2.2); M=Matrix.Translation((0,0,.2)); box(.5,.62,1.5,0,0,.75,'negro',.03,3); box(.52,.64,.2,0,0,1.6,'verde',.03,3)
-            for q in(0,1): M=Matrix.Translation((0,0,.2))@Matrix.Rotation(q*pi,4,'Z'); pemex(.4,FX(.2605,-.2,1.555),.004); text('Diesel',.1,.002,'letras',FX(.251,0,1.3),F8); nozzle(.12,1.0,'negro'); tube([(.386,.12,.75),(.40,.12,.5),(.40,.16,.25),(.36,.2,.4),(.30,.22,1.1)],.0125,'hule',res=3)
-            M=Matrix()
-        T(sat)
+        n=len(GR['diesel']); isla_plano(); M=T((0,0,.2)); satelite(); M=Matrix()
+        for o in GR['diesel'][n:]: o.data.transform(T((x,0,0)))
     for o in GR['diesel'][k:]: o.data.transform(D)
     DIE=False
 
