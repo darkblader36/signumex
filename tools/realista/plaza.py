@@ -102,7 +102,7 @@ def plaza():
     global G,M
     G='plaza'
     # losas, azotea y banqueta perimetral
-    solid(PIE.buffer(-.05),.3,'blanco',at(0,0,Z1-.32)); 
+    solid(PIE.buffer(-.05),.3,'grafito',at(0,0,Z1-.32)); 
     for g,z in((PIE.buffer(-.2),Z2),): flat(g,z,'grava2')
     # --- fachada diagonal, frente al despacho (16.06 m) ---
     F,L=marco(a2,a3); hc=3.2
@@ -226,7 +226,7 @@ def jardin():
     FR=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))); b=M
     for k in(0,1):
         M=b@Matrix.Rotation(k*pi,4,'Z'); s=1-2*k
-        text('PLAZA',.46,.03,'letraluz' if 0 else 'grafito',FR@at(s*.55,5.25,.2),F8); text('COMERCIAL',.27,.03,'grafito',FR@at(s*.55,4.85,.2),F8)
+        text('PLAZA',.46,.03,'letraluz',FR@at(s*.55,5.25,.2),F8); text('COMERCIAL',.27,.03,'letraluz',FR@at(s*.55,4.85,.2),F8)
         for i in range(4): shape([rr(1.8,.72,.03)],.03,'panelp',FR@at(s*.55,4.15-i*.84,.2),.004)
     M=Matrix()
 ARB=[(-29.3,20,0),(-29.3,2,0),(-29.3,-17,0),(29.3,22,pi),(29.3,4,pi),(29.3,-14,pi),(-13,31.8,-pi/2),(9.5,31.8,-pi/2)]
@@ -247,13 +247,13 @@ def suelo():
     d=Vector((1,1.0079)).normalized(); n=Vector((d.y,-d.x)); O=Vector(a2)+n*1.35
     for i in range(8): p=O+d*(-4.6+i*2.5); e=p+n*5; q(*p,*e,.1,'pintaam')
     # cajón accesible
-    ce=O+d*(-4.6+7*2.5-1.25)+n*2.6; F=Matrix(((d.x,-n.x,0,ce.x),(d.y,-n.y,0,ce.y),(0,0,1,0),(0,0,0,1))); from shapely.geometry import Point
+    ce=O+d*(-4.6+6*2.5-1.25)+n*2.6; F=Matrix(((d.x,-n.x,0,ce.x),(d.y,-n.y,0,ce.y),(0,0,1,0),(0,0,0,1))); from shapely.geometry import Point
     g=unary_union([Point(-.12,.62).buffer(.1),LineString([(-.12,.45),(-.08,0),(.28,0),(.42,-.42),(.55,-.38)]).buffer(.055),Point(.02,-.2).buffer(.42).difference(Point(.02,-.2).buffer(.31)).difference(rbx(0,-.1,.6,.4))])
     M=F; flat(rbx(-.95,-.95,.95,.95),.0065,'azulp'); flat(g,.0075,'pinta'); M=Matrix()
     # descarga de pipas y tanques
     for x0,y0,x1,y1 in((851,219,897,367),(850,785,895,920)):
-        g=P((x0,y0),(x1,y0),(x1,y1),(x0,y1)); flat(g.difference(g.buffer(-.12)),.006,'pintaam'); X0,Y0,X1,Y1=g.bounds
-        flat(unary_union([LineString([(X0-9,Y0+i*1.1-9),(X0+9,Y0+i*1.1+9)]).buffer(.07) for i in range(-9,18)]).intersection(g),.006,'pintaam')
+        g=P((x0,y0),(x1,y0),(x1,y1),(x0,y1)); marca=g.difference(g.buffer(-.12)); X0,Y0,X1,Y1=g.bounds
+        flat(unary_union([LineString([(X0-9,Y0+i*1.1-9),(X0+9,Y0+i*1.1+9)]).buffer(.07) for i in range(-9,18)]).intersection(g).union(marca),.006,'pintaam')
     for x,ys in((934,(258,276,293,308,330)),(944,(804,818,834,850,874)),(944,(912,924,938,951,968))):
         for y in ys: X,Y=px(x,y); flat(Point(X,Y).buffer(.33),.008,'negro'); flat(Point(X,Y).buffer(.27),.010,'metal')
     def flecha(x,y,a,s=1.5):

@@ -1,5 +1,5 @@
 // Página de una zona en 3D: arma el visor, los botones de cada pieza y su ficha. Uso: <section class="stage" id="stage" data-zona="totem" data-alt="…">
-import { ZONAS } from './zonas.js?v=8c8b15e3';
+import { ZONAS } from './zonas.js?v=84ba9d34';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clave = $('stage').dataset.zona, alt = $('stage').dataset.alt, Z = ZONAS[clave], PIEZAS = Z.piezas;
 $('stage').innerHTML = `
@@ -54,7 +54,7 @@ const used = () => $('stage').classList.add('used'), near = f => { api?.zoom(f);
 $('tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Gira con un dedo, acerca con dos' : 'Arrastra para girar, usa la rueda para acercar';
 $('z-in').onclick = () => near(.68); $('z-out').onclick = () => near(1.47); $('z-reset').onclick = () => { if (!api) return; if (cur >= 0) close(); else api.reset(); };
 try {
-  const { createZone } = await import('./visor3d.js?v=8c8b15e3');
+  const { createZone } = await import('./visor3d.js?v=84ba9d34');
   api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, noche, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
     const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
     if (a.state.view !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;

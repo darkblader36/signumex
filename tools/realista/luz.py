@@ -40,7 +40,7 @@ for f in sys.argv[1:]:
         for p in json.load(open(S+'plz-conc.json')): d.polygon([((x+30)/60*n,(32.5-y)/65*n) for x,y in p],fill=255)
         co=np.asarray(co)/255; m=.84+.14*nz(12,1)+.10*nz(60,2)+.09*nz(240,4)
         U=((X-1.2)+(Y+20.4))/2**.5; V=(-(X-1.2)+(Y+20.4))/2**.5; j=np.ones((n,n)); w=.02
-        for t in(U,V): e=np.abs((t+1.8)%3.6-1.8); j*=1-.5*np.exp(-(e/w)**2)-.07*np.exp(-(e/.12)**2)
+        for t in(U,V): e=np.abs((t+1.8)%3.6-1.8); j*=1-.3*np.exp(-(e/w)**2)-.05*np.exp(-(e/.12)**2)
         tone=np.random.default_rng(5).random((60,60)); j*=.955+.08*tone[((U+80+1.8)//3.6).astype(int)%60,((V+80+1.8)//3.6).astype(int)%60]
         m*=1+(j-1)*co; largo=1/(1+(np.abs(V)/13)**6)
         for c in(-6.6,-1.7,1.7,6.6):

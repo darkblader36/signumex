@@ -43,6 +43,7 @@ if E=='log':
 if a[0]=='pano':
     c=bpy.data.cameras.new('p'); c.type='PANO'; c.panorama_type='EQUIRECTANGULAR'; o=bpy.data.objects.new('p',c); sc.collection.objects.link(o); o.location=(2.9,.1,1.5) if E=='est' else (8,-8,3) if E=='plz' else (13,-15,3.2) if E=='ext' else (13,-30.5,1.9); o.rotation_euler=(np.pi/2,0,-np.pi/2); sc.camera=o
     sc.render.resolution_x,sc.render.resolution_y=1024,512; sc.cycles.samples=96; sc.render.image_settings.file_format='HDR'; sc.view_settings.view_transform='Raw' if 0 else 'Standard'; sc.render.filepath=S+P_+'pano.hdr'; bpy.ops.render.render(write_still=True); print('pano',time.time()-t0); sys.exit()
+if E=='plz' and a[0]=='patio': bpy.data.objects['pintura'].hide_render=True  # la pintura no debe dejar sombra en el piso
 g,n,sp=a[0],int(a[1]),int(a[2]); o=bpy.data.objects[g.rstrip('0')]; im=bpy.data.images.new('b',n,n,float_buffer=True,alpha=False); im.colorspace_settings.name='Non-Color'
 for m in o.data.materials: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=0; x=m.node_tree.nodes.new('ShaderNodeTexImage'); x.image=im; m.node_tree.nodes.active=x
 for x in bpy.data.objects: x.select_set(False)

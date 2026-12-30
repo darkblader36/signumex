@@ -12,7 +12,7 @@ const ESCENAS = {
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 // Estación completa, según el plano de conjunto (tools/realista/plaza.py)
-ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 240, 580], postes: [[-46, 47.6, 1], [-20, 47.6, 1], [6, 47.6, 1], [32, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 430, 598], postes: [[-46, 47.6, 1], [-20, 47.6, 1], [6, 47.6, 1], [32, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
   luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
@@ -25,7 +25,7 @@ const LUCES = {
   techo: { lampara: 3, led: 1.1, verde: .8, acrilico: 1.15, rojoluz: .72 },
   totem: { led: 1.1, acrilico: 1.15, rojoluz: .72, tabletas: .9 },
   isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
-  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3 }, diesel: { led: 1, letras: .75, verde: .3, lcd: .8, panel: .6, agua: .3 },
+  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3, letraluz: 1 }, diesel: { led: 1, letras: .75, verde: .3, lcd: .8, panel: .6, agua: .3 },
   tienda: { luztienda: 3, led: 1.1, letras: 1 },
   tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
 };
@@ -33,9 +33,9 @@ const FAROLES = [[-33.5, 36.9, -35.4], [-16, 36.9, -35.4], [19, 36.9, -35.4], [4
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export async function createZone(canvas, zone, { reduced = false, onProgress = () => {}, onFrame = () => {}, onGrab = () => {}, noche = false } = {}) {
-  const VIEWS = { general: zone.general }; for (const k of zone.piezas) VIEWS[k.id] = k;
+  const small = matchMedia('(max-width:700px)').matches, G = small && zone.movil || zone.general, VIEWS = { general: G }; for (const k of zone.piezas) VIEWS[k.id] = k;
   const E = ESCENAS[zone.escena], plano = /^(piso|patio|calle)$/;
-  const small = matchMedia('(max-width:700px)').matches, base = new URL('../3d/', import.meta.url).href;
+  const base = new URL('../3d/', import.meta.url).href;
   const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.5;
   if (E.jardin) { R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1; } // al sol, este tono conserva los colores de marca
@@ -94,8 +94,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
-        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) m.envMapIntensity = 4; if (n === 'hoja') m.side = T.DoubleSide; if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
-        if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? '#b9c79c' : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
+        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
+        if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? (lejos ? '#c0c2b2' : '#c2cda2') : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
       if (n === 'pintura') m.color.set('#cdd0d1'); // blanco del camión, sin quemarse al sol
@@ -153,7 +153,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
      General: gira 360° alrededor de la isla. La distancia va de una elipse pegada a la isla (acercamiento)
      a otra que cabe entre las islas vecinas y la tienda (alejamiento), así nunca atraviesa nada.
      Ficha: cámara fija de cada pieza, con giro corto y acercamiento. */
-  const G = zone.general, NEAR = zone.cerca, FAR = zone.lejos, C = zone.centro || [0, 0], RODEO = zone.rodeo, PAN = zone.mover, YL = zone.altura, PH = zone.inclina, TAU = Math.PI * 2;
+  const NEAR = zone.cerca, FAR = zone.lejos, C = zone.centro || [0, 0], RODEO = zone.rodeo, PAN = zone.mover, YL = zone.altura, PH = zone.inclina, TAU = Math.PI * 2;
   const d0 = new T.Spherical().setFromVector3(new T.Vector3(...G.p).sub(new T.Vector3(...G.t)));
   const orb = () => ({ th: d0.theta, ph: d0.phi, z: 1, t: new T.Vector3(...G.t) });
   const S = { view: 'general', t: 1, dirty: true, inset: [0, 0], goal: orb(), now: orb(), d: { th: 0, ph: 0, z: 1 }, dn: { th: 0, ph: 0, z: 1 } };
@@ -246,7 +246,13 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
 
   let seen = true, last = 0;
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) S.dirty = true; }).observe(canvas);
-  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
+  // ¿un edificio tapa el punto? tapa: cajas [x0, x1, z0, z1, alto]
+  const tapado = a => (zone.tapa || []).some(([x0, x1, z0, z1, h]) => {
+    const c = cam.position; let lo = 0, hi = .97;
+    for (const [p, q, m, n] of [[c.x, a[0], x0, x1], [c.z, a[2], z0, z1], [c.y, a[1], -1, h]]) { const d = q - p || 1e-6, u = (m - p) / d, w = (n - p) / d; lo = Math.max(lo, Math.min(u, w)); hi = Math.min(hi, Math.max(u, w)); }
+    return lo < hi;
+  });
+  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (tapado(a)) return false; if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
     project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   touch(); resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });

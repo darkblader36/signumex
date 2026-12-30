@@ -8,7 +8,8 @@ const T = (x, y, d = .29) => [22 + .966 * x - .259 * d, y + .16, 16 + .259 * x +
 export const ZONAS = {
   // Estación completa: medidas del plano de conjunto; fachadas, piso alto y colores del edificio son propuesta. f: [0, 0] = el botón se ve desde cualquier lado
   estacion: {
-    escena: 'plaza', nombre: 'Estación completa', general: { p: [25, 15.5, 45], t: [-2, 2.2, 8.5], h: 52 }, pedir: ['Cotizar un proyecto', 'Estación completa'], fuente: 'Medidas del plano de conjunto. Fachadas y acabados: propuesta de diseño.',
+    escena: 'plaza', nombre: 'Estación completa', general: { p: [27, 14, 50], t: [-1.5, 2.6, 10], h: 56 }, movil: { p: [8, 15, 54], t: [-3.6, 4.6, 14], h: 80 },
+    tapa: [[-16.9, 4.8, -13.1, -2.4, 7.9], [-19, -10.5, -6, 3.5, 7.9], [-15, -5, -6, -.5, 7.9]], pedir: ['Cotizar un proyecto', 'Estación completa'], fuente: 'Medidas del plano de conjunto. Fachadas y acabados: propuesta de diseño.',
     centro: [-3, 7], cerca: [21, 27, 4], lejos: [48, 52], rodeo: [24, 30], mover: { x: [-22, 24], z: [-26, 30], y: [.8, 6] }, altura: [1.7, 34], inclina: [.72, 1.54], barda: [29, 31, 7.5], frente: [.71, .71], angulo: .1,
     piezas: [
       { id: 'plaza', l: 'Las letras se encienden y una línea de luz marca la base del letrero.', n: 'Plaza comercial', at: [-8.4, 7.63, 4.5], p: [1.6, 2.6, 15.4], t: [-8.9, 4.1, 3.9], h: 62,

@@ -12,7 +12,7 @@ LUZ={('techo','lampara'):42,('techo','led'):5,('techo','verde'):.95,('techo','ac
  ('totem','led'):6,('totem','acrilico'):2.4,('totem','rojoluz'):1.6,('totem','tabletas'):1.7,
  ('isla','led'):5,('isla','letras'):.9,('isla','verde'):.45,('isla','lcd'):1.3,('isla','panel'):1.0,('isla','agua'):.35,
  ('tienda','luztienda'):22,('tienda','led'):5,('tienda','letras'):2.4,
- ('plaza','luztienda'):22,('plaza','luzplaza'):26,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,
+ ('plaza','luztienda'):22,('plaza','luzplaza'):26,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,('jardin','letraluz'):1.6,
  ('diesel','led'):5,('diesel','letras'):.9,('diesel','verde'):.45,('diesel','lcd'):1.3,('diesel','panel'):1.0,('diesel','agua'):.35,
  ('tractor','faro'):5,('tractor','ambar'):3,('tractor','calavera'):1.6,('remolque','ambar'):3,('remolque','calavera'):2.6}
 hecho={}
