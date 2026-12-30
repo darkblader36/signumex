@@ -12,8 +12,8 @@ const ESCENAS = {
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 // Estación completa, según el plano de conjunto (tools/realista/plaza.py)
-ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, chicos: ['plaza', 'jardin'], cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
-  luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle'].map(g => [g, 'luz-plz-' + g])) };
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, chicos: ['plaza', 'jardin', 'tractor', 'remolque'], extra: 'camion.glb', camion: [20.95, 14.7], cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+  luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle', 'tractor', 'remolque', 'rotulo'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
 const MODOS = {
@@ -73,7 +73,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       .replace('irradiance += getIBLIrradiance( geometryNormal );', '')
       .replace('radiance += iblRadiance;', 'radiance += iblRadiance; { float lz = dot( lightMapTexel.rgb * lightMapTexel.rgb, vec3( .33 ) ) * uRango; radiance *= smoothstep( -.1 * uUmbral, uUmbral, lz ) * .92 + .08; }'));
   }; m.customProgramCacheKey = () => lejos ? 'lejos' : 'cerca'; return m; };
-  if (extra) glb.scene.add(extra.scene);
+  if (extra) { glb.scene.add(extra.scene); if (E.camion) { const c = new T.Group(); c.rotation.y = Math.PI / 2; c.position.set(E.camion[0] - 32.35, 0, E.camion[1] - 2.5); c.add(extra.scene); glb.scene.add(c); } } // estacionado, de frente al fondo
   // al comprimir quedan triángulos casi sin área que se dibujan como puntitos sobre lo demás: se descartan
   const limpiar = g => {
     const p = g.attributes.position, i = g.index; if (!i) return; const A = new T.Vector3(), B = new T.Vector3(), D = new T.Vector3(), keep = [];
@@ -95,7 +95,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
-        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
+        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
         if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? (lejos ? '#c0c2b2' : '#c2cda2') : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
@@ -127,14 +127,14 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       p.position.y = 4.2; br.rotation.z = Math.PI / 2 - .12; br.position.set(-.75, 8.45, 0); f.position.set(-1.55, 8.58, 0); v.rotation.x = Math.PI / 2; v.position.set(-1.55, 8.52, 0); b.add(p, br, f, v); b.position.set(x, 0, z); if (cruza) b.rotation.y = -Math.PI / 2; scene.add(b);
       halo(x - (cruza ? 0 : 1.55), 8.5, z - (cruza ? 1.55 : 0), 3.4, '#ffd9a0', .85);
     }
-    if (E.extra) deNoche.userData.faros = [-1, 1].map(s => { const h = halo(0, 0, 0, 2.6, '#fff3dc', 1); h.userData.p = new T.Vector3(8.3, 1.15, 32.35 + s * .97); return h; });
+    if (E.sombra) deNoche.userData.faros = [-1, 1].map(s => { const h = halo(0, 0, 0, 2.6, '#fff3dc', 1); h.userData.p = new T.Vector3(8.3, 1.15, 32.35 + s * .97); return h; });
   }
   for (const m of done.values()) m.userData.dia = { e: m.emissive.clone(), i: m.emissiveIntensity, m: m.emissiveMap, c: m.color.clone() };
   const poner = (k, L) => {
-    const M = MODOS[k], n = k === 'noche'; U.uRango.value = M.rango * M.luz[E.extra ? 2 : E.jardin ? 1 : 0]; U.uUmbral.value = M.umbral; R.toneMappingExposure = M.expo[E.jardin ? 1 : 0];
+    const M = MODOS[k], n = k === 'noche'; U.uRango.value = M.rango * M.luz[E.sombra ? 2 : E.jardin ? 1 : 0]; U.uUmbral.value = M.umbral; R.toneMappingExposure = M.expo[E.jardin ? 1 : 0];
     scene.background = L.cielo; scene.backgroundIntensity = M.fondo; scene.environment = L.env; deDia.visible = !n; deNoche.visible = n;
     for (const m of done.values()) {
-      const { g, n: nom, dia } = m.userData, w = LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];
+      const { g, n: nom, dia } = m.userData, w = E.camion && /^(tractor|remolque)$/.test(g) ? 0 : LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];
       if (!n) { m.emissive.copy(dia.e); m.emissiveIntensity = dia.i; m.emissiveMap = dia.m; }
       else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda|luzplaza|lineaplaza)$/.test(nom)) { m.emissiveMap = m.map; nom === 'cristalb' ? m.emissive.set('#ffcf8f') : m.emissive.copy(dia.c); } }
       else m.emissiveIntensity = 0;
@@ -192,6 +192,10 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     const f = reduced ? 1 : 1 - Math.exp(-dt * 11); let moving = false;
     const ease1 = (n, g) => { for (const q of ['th', 'ph', 'z']) { if (n[q] !== g[q]) { moving = true; n[q] = near(n[q], g[q]) ? g[q] : n[q] + (g[q] - n[q]) * f; } } };
     ease1(S.now, S.goal); ease1(S.dn, S.d); if (!S.now.t.equals(S.goal.t)) { moving = true; S.now.t.distanceTo(S.goal.t) < 1e-3 ? S.now.t.copy(S.goal.t) : S.now.t.lerp(S.goal.t, f); }
+    if (S.pie) { // recorrido a pie
+      const q = S.pie(dt); if (!q && !S.dirty) return false; S.dirty = false; if (q) { pose.p.set(...q.p); pose.t.set(...q.t); }
+      cam.clearViewOffset(); cam.fov = cam.aspect < 1 ? 76 : 54; cam.position.copy(pose.p); cam.lookAt(pose.t); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); R.render(scene, cam); onFrame(api); return true;
+    }
     if (S.t >= 1 && !S.dirty && !moving) return false; S.dirty = false; S.t = Math.min(1, S.t + dt / 1.5);
     aim(); travel(S.t < 1 ? ease(S.t) : 1); if (S.t >= 1) pose.p.copy(live.p);
     place(); for (const h of deNoche.userData.faros || []) { v.copy(cam.position).sub(h.userData.p).normalize(); h.material.opacity = Math.max(0, v.x) ** .8; h.position.copy(h.userData.p).addScaledVector(v, .45); } // el destello del faro solo se ve de frente
@@ -204,18 +208,19 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const area = canvas.parentElement; // incluye los botones encimados: un dedo puede caer sobre uno de ellos
   const level = () => S.view === 'general' ? S.goal.z : S.d.z;
   // Con la vista alejada, el dedo en vertical desplaza la página; ya acercado, mueve la cámara
-  const touch = () => { area.style.touchAction = level() > .93 ? 'pan-y' : 'none'; };
+  const touch = () => { area.style.touchAction = !S.pie && level() > .93 ? 'pan-y' : 'none'; };
   const rotate = (y, p) => {
+    if (S.pie) return S.pie.gira(y, p);
     if (S.view === 'general') { S.goal.th += y; S.goal.ph = clamp(S.goal.ph + p, PH[0], PH[1]); }
     else { S.d.th = clamp(S.d.th + y, -.6, .6); S.d.ph = clamp(S.d.ph + p, -.35, .2); } S.dirty = true;
   };
   const pan = (dx, dy) => { // en pixeles, a la distancia del punto de mira
-    if (S.view !== 'general') return; const k = 2 * pose.p.distanceTo(pose.t) * Math.tan(T.MathUtils.degToRad(cam.fov) / 2) / canvas.clientHeight, t = S.goal.t;
+    if (S.pie || S.view !== 'general') return; const k = 2 * pose.p.distanceTo(pose.t) * Math.tan(T.MathUtils.degToRad(cam.fov) / 2) / canvas.clientHeight, t = S.goal.t;
     t.x = clamp(t.x - dx * k * Math.cos(S.now.th), ...PAN.x); t.z = clamp(t.z + dx * k * Math.sin(S.now.th), ...PAN.z); t.y = clamp(t.y + dy * k, ...PAN.y); S.dirty = true;
   };
   // f < 1 acerca. (x, y): punto del lienzo que debe quedar en su lugar
   const zoom = (f, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2) => {
-    const was = level(), u = Math.log(f);
+    if (S.pie) return false; const was = level(), u = Math.log(f);
     if (S.view === 'general') {
       S.goal.z = clamp(was + u / 1.5, 0, 1); const g = Math.exp((S.goal.z - was) * 1.5);
       if (g < 1) pan((canvas.clientWidth / 2 - x) * (1 - g), (canvas.clientHeight / 2 - y) * (1 - g));
@@ -228,7 +233,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   const pair = () => { const [a, b] = [...pts.values()], r = canvas.getBoundingClientRect(); return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top }; };
   let moved = 0;
   area.addEventListener('pointerdown', e => {
-    if (e.target.closest('.card,.chips,.zoom,.modo')) return; if (e.isPrimary) { pts.clear(); moved = 0; }
+    if (e.target.closest('.card,.chips,.zoom,.modo,.palanca,.guia')) return; if (e.isPrimary) { pts.clear(); moved = 0; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); two = pts.size === 2 ? pair() : null;
   });
   area.addEventListener('pointermove', e => {
@@ -238,7 +243,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     else if (pts.size === 1) e.shiftKey || e.buttons === 2 ? pan(dx, dy) : rotate(-dx * .0055, -dy * .003);
   });
   for (const k of ['pointerup', 'pointercancel']) area.addEventListener(k, e => { pts.delete(e.pointerId); two = pts.size === 2 ? pair() : null; });
-  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom,.modo')) e.stopPropagation(); moved = 0; }, true); // arrastrar sobre un botón no lo abre
+  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom,.modo,.palanca,.guia')) e.stopPropagation(); else if (S.pie && e.target === canvas) { const r = canvas.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position); { const h = Math.hypot(v.x, v.z), k = Math.min(v.y < 0 ? -cam.position.y / v.y : 1e9, 12 / h); // arriba del horizonte: avanza hacia ese lado
+      S.pie.toque(cam.position.x + v.x * k, cam.position.z + v.z * k); } } moved = 0; }, true); // arrastrar sobre un botón no lo abre
   // La rueda acerca; si ya no hay más que alejar, la página se desplaza normal
   area.addEventListener('wheel', e => { if (e.target.closest('.card,.chips')) return; const r = canvas.getBoundingClientRect(), d = clamp(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120); if (zoom(Math.exp(d * .0022 * (e.ctrlKey ? 3 : 1)), e.clientX - r.left, e.clientY - r.top)) { e.preventDefault(); onGrab(); } }, { passive: false });
   area.addEventListener('contextmenu', e => e.preventDefault());
@@ -253,7 +259,30 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     for (const [p, q, m, n] of [[c.x, a[0], x0, x1], [c.z, a[2], z0, z1], [c.y, a[1], -1, h]]) { const d = q - p || 1e-6, u = (m - p) / d, w = (n - p) / d; lo = Math.max(lo, Math.min(u, w)); hi = Math.min(hi, Math.max(u, w)); }
     return lo < hi;
   });
-  const api = { state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (tapado(a)) return false; if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
+  const PU = zone.pie?.puerta; let puertas = null, abierta = 0, aro = null;
+  if (PU) { // puerta corrediza de la tienda: se quita la fija del modelo y se ponen dos hojas que se abren al acercarse
+    const fija = new T.Group(); fija.position.set(PU.x, 0, PU.z); fija.rotation.y = PU.giro; fija.updateMatrixWorld(); const inv = fija.matrixWorld.clone().invert(), A = new T.Vector3(), B = new T.Vector3(), M = new T.Matrix4(); let vid = null; glb.scene.updateMatrixWorld(true);
+    glb.scene.traverse(o => {
+      if (!o.isMesh) return; if (o.material.name.startsWith('vidrio')) { vid = o; return; } if (o.material.userData.g !== 'plaza' || !/^(grafito|acero)$/.test(o.material.userData.n)) return;
+      const g = o.geometry, p = g.attributes.position, x = g.index, keep = []; M.multiplyMatrices(inv, o.matrixWorld);
+      for (let k = 0; k < x.count; k += 3) { A.set(0, 0, 0); for (let j = 0; j < 3; j++) A.add(B.fromBufferAttribute(p, x.getX(k + j)).applyMatrix4(M)); A.divideScalar(3); if (!(Math.abs(A.x) < PU.ancho / 2 - .09 && A.y > .24 && A.y < 3.1 && A.z > -.3 && A.z < .2)) keep.push(x.getX(k), x.getX(k + 1), x.getX(k + 2)); }
+      if (keep.length < x.count) g.setIndex(keep);
+    });
+    const luna = vid.material, metal = new T.MeshStandardMaterial({ color: '#17191b', roughness: .45, metalness: .3, envMapIntensity: .6 }), jala = new T.MeshStandardMaterial({ color: '#b9bec2', roughness: .3, metalness: 1 }), base = .15, H = PU.alto, w = PU.ancho / 2; vid.visible = false;
+    const vidrio = (a, x, an, z) => { const m = new T.Mesh(new T.PlaneGeometry(an, H), luna); m.position.set(x, base + H / 2, z); a.add(m); const n = new T.Mesh(m.geometry, luna); n.position.copy(m.position); n.rotation.y = Math.PI; a.add(n); };
+    const [iz, de] = PU.lados; vidrio(fija, -w - (iz - w) / 2, iz - w, -.12); vidrio(fija, w + (de - w) / 2, de - w, -.12);
+    const caja = (a, x, y, an, al, m = metal, z = .03, f = .05) => { const b = new T.Mesh(new T.BoxGeometry(an, al, f), m); b.position.set(x, y, z); a.add(b); };
+    const hojas = [-1, 1].map(s => { const h = new T.Group(), c = s * w / 2; for (const q of [0, 1]) { caja(h, c + (q - .5) * (w - .06), base + H / 2, .06, H); caja(h, c, base + .05 + q * (H - .1), w, .1); } caja(h, s * .11, 1.2, .03, .8, jala, .08, .03); caja(h, s * .11, 1.2, .03, .8, jala, -.02, .03); vidrio(h, c, w - .1, .03); fija.add(h); return h; });
+    scene.add(fija);
+    puertas = (p, dt) => { const m = !p ? 0 : clamp((3.4 - Math.hypot(p.x - PU.x, p.z - PU.z)) / 1.4, 0, 1), a = abierta; abierta = dt ? a + (m - a) * (1 - Math.exp(-dt * 5)) : m; if (Math.abs(abierta - m) < .002) abierta = m; hojas.forEach((h, k) => h.position.x = (k ? 1 : -1) * abierta * (w - .08)); return a !== abierta; };
+  }
+  const marca = q => { // aro en el piso: a dónde va a caminar
+    if (!q) { if (aro?.visible) { aro.visible = false; S.dirty = true; } return; }
+    if (!aro) { aro = new T.Mesh(new T.RingGeometry(.2, .3, 40), new T.MeshBasicMaterial({ color: '#d6007f', transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); aro.rotation.x = -Math.PI / 2; aro.renderOrder = 4; scene.add(aro); }
+    aro.position.set(q[0], .19, q[1]); aro.visible = true;
+  };
+  const pie = f => { S.pie = f; cam.near = f ? .1 : E.cerca || .05; if (!f) { puertas?.(null); goTo('general'); S.t = 1; } touch(); S.dirty = true; };
+  const api = { pie, marca, puertas, state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (tapado(a)) return false; if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),
     project: a => { v.set(...a).project(cam); return [(v.x + 1) / 2 * canvas.clientWidth, (1 - v.y) / 2 * canvas.clientHeight, v.z < 1]; } };
   touch(); resize(); step(0);
   R.setAnimationLoop(t => { const dt = Math.min(.05, (t - last) / 1000); last = t; if (seen && !document.hidden) step(dt); });

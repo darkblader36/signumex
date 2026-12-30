@@ -7,6 +7,9 @@ for m in bpy.data.materials:
 for o in list(bpy.data.objects):
     if o.type=='LIGHT': bpy.data.objects.remove(o)
     elif o.type=='MESH' and o.data.uv_layers: o.data.uv_layers.active_index=0; o.data.uv_layers[0].active_render=True
+if E=='plz': # el camión se carga aparte (camion.glb)
+    for o in list(bpy.data.objects):
+        if o.name in('tractor','remolque','rotulo'): bpy.data.objects.remove(o)
 if E=='log':
     for o in list(bpy.data.objects):
         if o.name not in('tractor','remolque','rotulo'): bpy.data.objects.remove(o)

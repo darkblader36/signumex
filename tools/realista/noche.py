@@ -15,6 +15,7 @@ LUZ={('techo','lampara'):42,('techo','led'):5,('techo','verde'):.95,('techo','ac
  ('plaza','luztienda'):22,('plaza','luzplaza'):26,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,('jardin','letraluz'):1.6,
  ('diesel','led'):5,('diesel','letras'):.9,('diesel','verde'):.45,('diesel','lcd'):1.3,('diesel','panel'):1.0,('diesel','agua'):.35,
  ('tractor','faro'):5,('tractor','ambar'):3,('tractor','calavera'):1.6,('remolque','ambar'):3,('remolque','calavera'):2.6}
+if E=='plz': LUZ={k:v for k,v in LUZ.items() if k[0] not in('tractor','remolque')}  # estacionado y descargando: luces apagadas
 hecho={}
 for o in bpy.data.objects:
     if o.type!='MESH': continue

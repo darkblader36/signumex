@@ -1,5 +1,5 @@
 // Página de una zona en 3D: arma el visor, los botones de cada pieza y su ficha. Uso: <section class="stage" id="stage" data-zona="totem" data-alt="…">
-import { ZONAS } from './zonas.js?v=2a262673';
+import { ZONAS } from './zonas.js?v=79c1db05';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clave = $('stage').dataset.zona, alt = $('stage').dataset.alt, Z = ZONAS[clave], PIEZAS = Z.piezas;
 $('stage').innerHTML = `
@@ -9,6 +9,7 @@ $('stage').innerHTML = `
   <div id="pins"></div>
   <div class="zoom" role="group" aria-label="Cámara"><button id="z-in" aria-label="Acercar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="z-out" aria-label="Alejar"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="z-reset" aria-label="Volver a la vista inicial"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button></div>
   <button class="modo" id="modo" hidden></button>
+  ${Z.pie ? '<button class="modo andar" id="andar" hidden><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M13 8.5 10 14l3.5 2.5V22M10 14l-2 8M13 8.5l3 4 3 1M13 8.5 9 9.5 7.5 13"/></svg>Recorrer a pie</button>' : ''}
   <div class="chips" id="chips" role="group" aria-label="Piezas"></div>
   <article class="card" id="card" hidden aria-labelledby="c-n">
     <button class="x" id="c-x" aria-label="Cerrar detalles"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -56,12 +57,17 @@ $('z-in').onclick = () => near(.68); $('z-out').onclick = () => near(1.47); $('z
 try {
   // si el teléfono se queda sin memoria, la página se abre otra vez en versión ligera; si aun así falla, lo dice
   const falla = m => { $('stage').classList.remove('on'); $('load').textContent = m; }, ligero = q.has('ligero');
-  const { createZone } = await import('./visor3d.js?v=2a262673');
+  const { createZone } = await import('./visor3d.js?v=79c1db05');
   api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, noche, ligero, onLost: () => { if (ligero) return falla('Tu teléfono no tiene memoria suficiente para el 3D'); q.set('ligero', ''); location.replace(`${location.pathname}?${q}`); }, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
     const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
-    if (a.state.view !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
+    if (a.state.view !== 'general' || a.state.pie) return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
     pins.forEach((b, i) => { const [x, y, ok] = a.project(PIEZAS[i].at); b.style.transform = `translate(${x - 22}px,${y - 22}px)`; b.style.visibility = ok && a.front(PIEZAS[i].at, PIEZAS[i].f) && x > 16 && x < W - 16 && y > 96 && y < H - 84 ? '' : 'hidden'; });
   } });
   if (cur >= 0) open(cur);
   $('stage').classList.add('on'); $('stage').classList.toggle('noche', noche); rotulo(); $('modo').hidden = false;
+  if (Z.pie) {
+    const { crearRecorrido } = await import('./recorrido.js?v=79c1db05'), r = globalThis.recorrido = crearRecorrido($('stage'), api, Z, { calm, onExit: () => $('andar').focus({ preventScroll: true }) });
+    $('andar').hidden = false; $('andar').onclick = () => { if (cur >= 0) close(); r.entrar(); }; for (const a of document.querySelectorAll('[data-andar]')) a.onclick = e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); $('andar').click(); };
+    if (q.has('recorrido')) r.entrar();
+  }
 } catch (e) { console.error(e); $('load').textContent = navigator.onLine === false ? 'Sin conexión. Vuelve a cargar la página.' : 'No se pudo abrir el 3D. Vuelve a cargar la página.';  }

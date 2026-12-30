@@ -61,7 +61,7 @@ $('form').onsubmit = e => {
 const ask = new URLSearchParams(location.search).get('pieza'); if (ask) $('f-msg').value = `Me interesa: ${ask.slice(0, 60)}`;
 show(0, false);
 try {
-  const { createStation } = await import('./station.js?v=2a262673');
+  const { createStation } = await import('./station.js?v=79c1db05');
   api = await createStation($('scene'), { reduced: calm, onFrame: a => {
     if (a.state.stop !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
     pins.forEach(p => { const [x, y, ok] = a.project(stops[+p.dataset.i].at); p.style.transform = `translate(${x - 24}px,${y - 24}px)`; p.style.visibility = ok && x > 14 && x < W - 14 && y > 90 && y < H - 60 ? '' : 'hidden'; });

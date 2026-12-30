@@ -14,6 +14,9 @@ Pemex y sus marcas pertenecen a Petróleos Mexicanos. Signumex y sus logotipos p
 - `js/visor3d.js`: motor 3D (giro, zoom, luz). `js/pagina3d.js`: botones y fichas. `css/visor.css`: estilos.
 - El tótem y el faldón comparten la escena exterior (`3d/exterior.glb`). Los precios y el número de estación son de muestra.
 
+- Recorrido a pie (`estacion.html?recorrido`): `js/recorrido.js`; el camino, las paradas y los muros están en el campo `pie` de `js/zonas.js`.
+- Los archivos terminados en `-m` son versiones chicas para celular. Con `?ligero` la página usa texturas a la mitad; se activa sola si el teléfono se queda sin memoria.
+
 Antes de publicar cambios: `python3 tools/version.py` (evita que los navegadores usen copias viejas de css y js).
 
 ### Día y noche
@@ -33,4 +36,5 @@ Modelo, luz y sombras calculados en Blender (`pip install bpy`) y guardados en `
 5. Exterior: `contornos.js <TRABAJO>/dc`, `tabletas.py manual.pdf`, `exterior.py`; después, con `ESCENA=ext`, `hornear.py uv`, `hornear.py pano`, `hornear.py <techo|totem|tienda|jardin|pintura|patio|calle> …`, `luz.py ext-<grupo>`, `exportar.py` y `aligerar.mjs`.
 6. Camión de Logistics: `rotulos.js <TRABAJO>/dc`, `camion.py`; después, con `ESCENA=log`, `hornear.py uv`, `hornear.py <sombra|sombra0|rotulo|tractor|remolque> …`, `hornear.py pano`, `luz.py log-sombra log-rotulo log-tractor log-remolque`, `cielo.py`, `exportar.py` y `aligerar.mjs`. Lleva solo el logotipo de Signumex Logistics.
 7. Estación completa: `plaza.py` (medidas del plano de conjunto; fachadas y piso alto son propuesta; piedras `stone_tile_wall` y `granite_tile` de Poly Haven); después, con `ESCENA=plz`, los mismos pasos: `hornear.py uv`, cada grupo y `pano`, `luz.py plz-<grupo>`, `cielo.py`, `exportar.py` y `aligerar.mjs`.
+   `descarga.py` (después de `hornear.py uv` y antes de `noche.py`) pone el camión en el área de descarga; se hornean también `tractor`, `remolque` y `rotulo`.
 8. `comparar.js nuevo` y `comparar.js actual`: imágenes de comparación.
