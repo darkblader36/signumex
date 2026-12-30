@@ -12,7 +12,7 @@ const ESCENAS = {
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 // Estación completa, según el plano de conjunto (tools/realista/plaza.py)
-ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 430, 598], postes: [[-46, 47.6, 1], [-20, 47.6, 1], [6, 47.6, 1], [32, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
   luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
