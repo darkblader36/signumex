@@ -25,7 +25,7 @@ const LUCES = {
   techo: { lampara: 3, led: 1.1, verde: .8, acrilico: 1.15, rojoluz: .72 },
   totem: { led: 1.1, acrilico: 1.15, rojoluz: .72, tabletas: .9 },
   isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
-  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3, letraluz: 1 }, diesel: { led: 1, letras: .75, verde: .3, lcd: .8, panel: .6, agua: .3 },
+  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3, letraluz: 1 }, diesel: { led: 1, letras: .75, verde: .3, tapa: .3, lcd: .8, panel: .6, agua: .3 },
   tienda: { luztienda: 3, led: 1.1, letras: 1 },
   tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
 };
@@ -95,7 +95,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
-        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
+        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (E.piedra && /^(letras|tapa)$/.test(n)) { m.emissive.set('#fff'); m.emissiveMap = m.map; m.emissiveIntensity = n === 'tapa' ? .22 : .3; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
         if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? (lejos ? '#c0c2b2' : '#c2cda2') : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
