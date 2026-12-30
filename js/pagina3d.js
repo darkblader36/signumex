@@ -1,5 +1,5 @@
 // Página de una zona en 3D: arma el visor, los botones de cada pieza y su ficha. Uso: <section class="stage" id="stage" data-zona="totem" data-alt="…">
-import { ZONAS } from './zonas.js?v=dd1a46b7';
+import { ZONAS } from './zonas.js?v=2a262673';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clave = $('stage').dataset.zona, alt = $('stage').dataset.alt, Z = ZONAS[clave], PIEZAS = Z.piezas;
 $('stage').innerHTML = `
@@ -54,12 +54,14 @@ const used = () => $('stage').classList.add('used'), near = f => { api?.zoom(f);
 $('tip').textContent = matchMedia('(pointer:coarse)').matches ? 'Gira con un dedo, acerca con dos' : 'Arrastra para girar, usa la rueda para acercar';
 $('z-in').onclick = () => near(.68); $('z-out').onclick = () => near(1.47); $('z-reset').onclick = () => { if (!api) return; if (cur >= 0) close(); else api.reset(); };
 try {
-  const { createZone } = await import('./visor3d.js?v=dd1a46b7');
-  api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, noche, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
+  // si el teléfono se queda sin memoria, la página se abre otra vez en versión ligera; si aun así falla, lo dice
+  const falla = m => { $('stage').classList.remove('on'); $('load').textContent = m; }, ligero = q.has('ligero');
+  const { createZone } = await import('./visor3d.js?v=2a262673');
+  api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, noche, ligero, onLost: () => { if (ligero) return falla('Tu teléfono no tiene memoria suficiente para el 3D'); q.set('ligero', ''); location.replace(`${location.pathname}?${q}`); }, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
     const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
     if (a.state.view !== 'general') return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
     pins.forEach((b, i) => { const [x, y, ok] = a.project(PIEZAS[i].at); b.style.transform = `translate(${x - 22}px,${y - 22}px)`; b.style.visibility = ok && a.front(PIEZAS[i].at, PIEZAS[i].f) && x > 16 && x < W - 16 && y > 96 && y < H - 84 ? '' : 'hidden'; });
   } });
   if (cur >= 0) open(cur);
   $('stage').classList.add('on'); $('stage').classList.toggle('noche', noche); rotulo(); $('modo').hidden = false;
-} catch (e) { console.error(e); $('load').textContent = 'Tu navegador no pudo abrir el 3D. Te mostramos una imagen fija.';  }
+} catch (e) { console.error(e); $('load').textContent = navigator.onLine === false ? 'Sin conexión. Vuelve a cargar la página.' : 'No se pudo abrir el 3D. Vuelve a cargar la página.';  }

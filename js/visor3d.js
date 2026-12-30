@@ -12,7 +12,7 @@ const ESCENAS = {
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 // Estación completa, según el plano de conjunto (tools/realista/plaza.py)
-ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, chicos: ['plaza', 'jardin'], cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
   luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
@@ -32,23 +32,24 @@ const LUCES = {
 const FAROLES = [[-33.5, 36.9, -35.4], [-16, 36.9, -35.4], [19, 36.9, -35.4], [46, 36.9, -35.4], [39.2, 6, 0], [39.2, -22, 0]]; // postes de la avenida
 const ease = x => x < .5 ? 4 * x ** 3 : 1 - ((-2 * x + 2) ** 3) / 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export async function createZone(canvas, zone, { reduced = false, onProgress = () => {}, onFrame = () => {}, onGrab = () => {}, noche = false } = {}) {
+export async function createZone(canvas, zone, { reduced = false, onProgress = () => {}, onFrame = () => {}, onGrab = () => {}, onLost = () => {}, noche = false, ligero = false } = {}) {
   const small = matchMedia('(max-width:700px)').matches, G = small && zone.movil || zone.general, VIEWS = { general: G }; for (const k of zone.piezas) VIEWS[k.id] = k;
   const E = ESCENAS[zone.escena], plano = /^(piso|patio|calle)$/;
   const base = new URL('../3d/', import.meta.url).href;
-  const R = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const R = new T.WebGLRenderer({ canvas, antialias: !ligero, powerPreference: 'high-performance' });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); onLost(); }); // el teléfono se quedó sin memoria de video
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.5;
   if (E.jardin) { R.toneMapping = T.NeutralToneMapping; R.toneMappingExposure = 1; } // al sol, este tono conserva los colores de marca
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, E.cerca || .05, E.cerca ? 1000 : 400), aniso = Math.min(8, R.capabilities.getMaxAnisotropy());
   const man = new T.LoadingManager(); man.onProgress = (_, n, t) => onProgress(n / t);
-  const tl = new T.TextureLoader(man), tex = async (f, srgb, rep) => { const t = await tl.loadAsync(base + f); t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const tl = new T.TextureLoader(man), tex = async (f, srgb, rep) => { const t = await tl.loadAsync(base + f); if (ligero && t.image.width > 512) { const c = document.createElement('canvas'), i = t.image; c.width = i.width / 2; c.height = i.height / 2; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); t.image = c; } t.colorSpace = srgb ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = aniso; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
   const lm = async ([g, f]) => { const t = await tex(f + '.webp'); t.flipY = false; t.channel = 1; if (!plano.test(g)) { t.generateMipmaps = false; t.minFilter = T.LinearFilter; } return [g, t]; };
   const gl = new GLTFLoader(man).setMeshoptDecoder(MeshoptDecoder);
   const pm = new T.PMREMGenerator(R), modos = {};
   // luz de un modo: mapas, reflejos, cielo y (Logistics) el tramo de avenida bajo el camión
   const cargar = k => modos[k] ??= (async () => {
-    const n = k === 'noche', [pano, cielo, luces, suelo] = await Promise.all([new HDRLoader(man).loadAsync(base + (n ? E.hdr.replace('reflejos', 'reflejos-n') : E.hdr)), tex(MODOS[k].cielo, true),
-      Promise.all(Object.entries(E.luz).map(([g, f]) => lm([g, n ? f.replace('luz-', 'luz-n-') : f]))), E.sombra && tex(n ? 'luz-n-log-sombra.webp' : E.sombra[0])]);
+    const n = k === 'noche', [pano, cielo, luces, suelo] = await Promise.all([new HDRLoader(man).loadAsync(base + (n ? E.hdr.replace('reflejos', 'reflejos-n') : E.hdr)), tex(small ? MODOS[k].cielo.replace('.jpg', '-m.jpg') : MODOS[k].cielo, true),
+      Promise.all(Object.entries(E.luz).map(([g, f]) => lm([g, (n ? f.replace('luz-', 'luz-n-') : f) + (small && E.chicos?.includes(g) ? '-m' : '')]))), E.sombra && tex(n ? 'luz-n-log-sombra.webp' : E.sombra[0])]);
     pano.mapping = cielo.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(pano).texture; pano.dispose(); return { env, cielo, luces: Object.fromEntries(luces), suelo };
   })().catch(e => { delete modos[k]; throw e; });
   const inicio = noche ? 'noche' : 'dia', U = { uRango: { value: 12 }, uUmbral: { value: .22 } };
@@ -196,7 +197,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     place(); for (const h of deNoche.userData.faros || []) { v.copy(cam.position).sub(h.userData.p).normalize(); h.material.opacity = Math.max(0, v.x) ** .8; h.position.copy(h.userData.p).addScaledVector(v, .45); } // el destello del faro solo se ve de frente
     R.render(scene, cam); onFrame(api); return true;
   };
-  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2)); R.setSize(w, h, false); cam.aspect = w / h; S.dirty = true; };
+  const resize = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; R.setPixelRatio(Math.min(devicePixelRatio, ligero ? 1 : small ? 1.75 : 2)); R.setSize(w, h, false); cam.aspect = w / h; S.dirty = true; };
   new ResizeObserver(resize).observe(canvas);
 
   /* ---------- gestos ---------- */
