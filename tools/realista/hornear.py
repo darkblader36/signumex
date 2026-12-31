@@ -17,7 +17,7 @@ if E=='log': # camión: se hornea dentro del exterior ya armado
         me.materials.append(bpy.data.materials['asfalto']); bpy.context.scene.collection.objects.link(bpy.data.objects.new('sombra',me)); bpy.ops.wm.save_as_mainfile(filepath=L_); sys.exit()
 if a[0]=='uv':
     bpy.ops.wm.open_mainfile(filepath=S+E+'.blend')
-    if E=='plz': GS=(('isla',.0012),('techo',.0012),('totem',.0015),('plaza',.0008),('jardin',.001),('diesel',.002),('arbol',.003),('arbusto',.004),('pintura',.003),('patio',(-30,-32.5,60,65)),('calle',(-90,-90,180,180)))
+    if E=='plz': GS=(('isla',.0012),('techo',.0012),('totem',.0015),('plaza',.0008),('oficina',.0006),('jardin',.001),('diesel',.002),('arbol',.003),('arbusto',.004),('pintura',.003),('patio',(-30,-32.5,60,65)),('calle',(-90,-90,180,180)))
     else: GS=(('isla',.0012),('techo',.002),('tienda',.002),('piso',0)) if E=='est' else (('techo',.0012),('totem',.0015),('tienda',.0015),('jardin',.002),('pintura',.004),('patio',0),('calle',(-76,-82,160,160)))
     for g,mg in GS:
         o=bpy.data.objects[g]; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
@@ -31,12 +31,12 @@ if a[0]=='uv':
             continue
         l=o.data.uv_layers.new(name='LM'); o.data.uv_layers.active=l
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-        if E!='est' and g in('techo','plaza'): bpy.ops.mesh.quads_convert_to_tris()  # esquinas curvas: mismas caras al calcular y al exportar
+        if E!='est' and g in('techo','plaza','oficina'): bpy.ops.mesh.quads_convert_to_tris()  # esquinas curvas: mismas caras al calcular y al exportar
         if mg==0: bpy.ops.uv.reset()
         else: bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=mg,area_weight=0,scale_to_bounds=False)
         bpy.ops.object.mode_set(mode='OBJECT'); l=o.data.uv_layers['LM']; u=np.empty(len(l.data)*2,dtype='f4'); l.data.foreach_get('uv',u); print(g,u.min(),u.max())
     bpy.ops.wm.save_as_mainfile(filepath=L_); sys.exit()
-bpy.ops.wm.open_mainfile(filepath=L_); sc=bpy.context.scene; bpy.data.objects['vidrio'].hide_render=True; t0=time.time(); sc.cycles.use_denoising=True
+bpy.ops.wm.open_mainfile(filepath=L_); sc=bpy.context.scene; bpy.data.objects['vidrio'].hide_render=True; 'lunas' in bpy.data.objects and setattr(bpy.data.objects['lunas'],'hide_render',True); t0=time.time(); sc.cycles.use_denoising=True
 if E=='log':
     bpy.data.objects['sombra'].hide_render=a[0] not in('sombra','sombra0')
     for g in GL: bpy.data.objects[g].hide_render=a[0] in('sombra0','pano') or (g=='rotulo' and a[0]!='rotulo')

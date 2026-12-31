@@ -12,8 +12,8 @@ const ESCENAS = {
 // Logistics: el camión se agrega a la misma escena exterior
 ESCENAS.logistics = { ...ESCENAS.exterior, hdr: 'reflejos-log.hdr', extra: 'camion.glb', sombra: ['sombra-camion.webp', 26, 12.1, -1, 29.5], luz: { ...ESCENAS.exterior.luz, tractor: 'luz-log-tractor', remolque: 'luz-log-remolque', rotulo: 'luz-log-rotulo' } };
 // Estación completa, según el plano de conjunto (tools/realista/plaza.py)
-ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, chicos: ['plaza', 'jardin', 'tractor', 'remolque'], extra: 'camion.glb', camion: [20.95, 14.7], cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
-  luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle', 'tractor', 'remolque', 'rotulo'].map(g => [g, 'luz-plz-' + g])) };
+ESCENAS.plaza = { glb: 'plaza.glb', hdr: 'reflejos-plz.hdr', jardin: true, piedra: true, chicos: ['plaza', 'oficina', 'jardin', 'tractor', 'remolque'], extra: 'camion.glb', camion: [20.95, 14.7], cerca: .25, fundido: [0, 6, 430, 598], postes: [[-50, 47.6, 1], [-22, 47.6, 1], [44, 47.6, 1], [72, 47.6, 1]], halos: [[-28.15, 6.06, -20], [-28.15, 6.06, -2], [-28.15, 6.06, 17], [28.15, 6.06, -22], [28.15, 6.06, -4], [28.15, 6.06, 14], [-13, 6.06, -30.65], [9.5, 6.06, -30.65]],
+  luz: Object.fromEntries(['isla', 'techo', 'totem', 'plaza', 'oficina', 'jardin', 'diesel', 'arbol', 'arbusto', 'pintura', 'patio', 'calle', 'tractor', 'remolque', 'rotulo'].map(g => [g, 'luz-plz-' + g])) };
 /* Día y noche: cada modo trae sus mapas de luz (luz-… / luz-n-…), reflejos y cielo; solo se descarga el que se usa.
    rango: luz máxima guardada en los mapas (raíz cuadrada, 8 bits). umbral: luz con la que un reflejo se ve completo. */
 const MODOS = {
@@ -27,6 +27,7 @@ const LUCES = {
   isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
   plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5, oxluzr: .85, oxluza: .9, oxluzb: 1, refri: .9, lcd: .8 }, jardin: { lampara: 3, oxluzr: .85, oxluza: .9, oxluzb: 1 }, diesel: { led: 1, letras: .75, verde: .3, tapa: .3, lcd: .8, panel: .6, agua: .3 },
   tienda: { luztienda: 3, led: 1.1, letras: 1 },
+  oficina: { luzof: 3, pantof: .9 },
   tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
 };
 const FAROLES = [[-33.5, 36.9, -35.4], [-16, 36.9, -35.4], [19, 36.9, -35.4], [46, 36.9, -35.4], [39.2, 6, 0], [39.2, -22, 0]]; // postes de la avenida
@@ -97,7 +98,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
         if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (E.piedra && /^(letras|tapa)$/.test(n)) { m.emissive.set('#fff'); m.emissiveMap = m.map; m.emissiveIntensity = n === 'tapa' ? .22 : .3; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
         if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? (lejos ? '#c0c2b2' : '#c2cda2') : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
-        if (n === 'lampara' || n === 'luztienda') { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
+        if (/^(lampara|luztienda|luzof)$/.test(n)) { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
       if (n === 'pintura') m.color.set('#cdd0d1'); // blanco del camión, sin quemarse al sol
       if (E.jardin) m.emissiveIntensity *= { tabletas: .25, rojoluz: .15, acrilico: .3 }[n] ?? 1;
@@ -136,7 +137,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     for (const m of done.values()) {
       const { g, n: nom, dia } = m.userData, w = E.camion && /^(tractor|remolque)$/.test(g) ? 0 : LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];
       if (!n) { m.emissive.copy(dia.e); m.emissiveIntensity = dia.i; m.emissiveMap = dia.m; }
-      else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda|luzplaza|lineaplaza)$/.test(nom)) { m.emissiveMap = m.map; nom === 'cristalb' ? m.emissive.set('#ffcf8f') : m.emissive.copy(dia.c); } }
+      else if (w) { m.emissiveIntensity = w; if (!/^(led|lampara|luztienda|luzof|luzplaza|lineaplaza)$/.test(nom)) { m.emissiveMap = m.map; nom === 'cristalb' ? m.emissive.set('#ffcf8f') : m.emissive.copy(dia.c); } }
       else m.emissiveIntensity = 0;
       m.color.copy(dia.c); if (n && nom === 'pasto') m.color.multiply(new T.Color('#6d7a72')); // de noche el pasto pierde color
       m.needsUpdate = true;
@@ -243,7 +244,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     else if (pts.size === 1) e.shiftKey || e.buttons === 2 ? pan(dx, dy) : rotate(-dx * .0055, -dy * .003);
   });
   for (const k of ['pointerup', 'pointercancel']) area.addEventListener(k, e => { pts.delete(e.pointerId); two = pts.size === 2 ? pair() : null; });
-  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom,.modo,.palanca,.guia')) e.stopPropagation(); else if (S.pie && e.target === canvas) { const r = canvas.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position); { const h = Math.hypot(v.x, v.z), k = Math.min(v.y < 0 ? -cam.position.y / v.y : 1e9, 12 / h); // arriba del horizonte: avanza hacia ese lado
+  area.addEventListener('click', e => { if (moved > 6 && !e.target.closest('.card,.chips,.zoom,.modo,.palanca,.guia')) e.stopPropagation(); else if (S.pie && e.target === canvas) { const r = canvas.getBoundingClientRect(); v.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position); { const h = Math.hypot(v.x, v.z), k = Math.min(v.y < 0 ? (S.pie.suelo() - cam.position.y) / v.y : 1e9, 12 / h); // arriba del horizonte: avanza hacia ese lado
       S.pie.toque(cam.position.x + v.x * k, cam.position.z + v.z * k); } } moved = 0; }, true); // arrastrar sobre un botón no lo abre
   // La rueda acerca; si ya no hay más que alejar, la página se desplaza normal
   area.addEventListener('wheel', e => { if (e.target.closest('.card,.chips')) return; const r = canvas.getBoundingClientRect(), d = clamp(e.deltaY * (e.deltaMode ? 16 : 1), -120, 120); if (zoom(Math.exp(d * .0022 * (e.ctrlKey ? 3 : 1)), e.clientX - r.left, e.clientY - r.top)) { e.preventDefault(); onGrab(); } }, { passive: false });
@@ -259,27 +260,29 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     for (const [p, q, m, n] of [[c.x, a[0], x0, x1], [c.z, a[2], z0, z1], [c.y, a[1], -1, h]]) { const d = q - p || 1e-6, u = (m - p) / d, w = (n - p) / d; lo = Math.max(lo, Math.min(u, w)); hi = Math.min(hi, Math.max(u, w)); }
     return lo < hi;
   });
-  const PU = zone.pie?.puerta; let puertas = null, abierta = 0, aro = null;
-  if (PU) { // puerta corrediza de la tienda: se quita la fija del modelo y se ponen dos hojas que se abren al acercarse
+  let puertas = null, aro = null; const automaticas = [];
+  for (const PU of zone.pie?.puerta || []) { // puertas de la tienda (corrediza) y de las oficinas (abatible): se quita la fija del modelo y se ponen dos hojas que se abren al acercarse
+    let abierta = 0;
     const fija = new T.Group(); fija.position.set(PU.x, 0, PU.z); fija.rotation.y = PU.giro; fija.updateMatrixWorld(); const inv = fija.matrixWorld.clone().invert(), A = new T.Vector3(), B = new T.Vector3(), M = new T.Matrix4(); let vid = null; glb.scene.updateMatrixWorld(true);
     glb.scene.traverse(o => {
-      if (!o.isMesh) return; if (o.material.name.startsWith('vidrio')) { vid = o; return; } if (o.material.userData.g !== 'plaza' || !/^(grafito|acero)$/.test(o.material.userData.n)) return;
+      if (!o.isMesh) return; if (o.material.name.startsWith('vidrio')) { if (o.name.startsWith('vidrio')) vid = o; return; } if (o.material.userData.g !== 'plaza' || !/^(grafito|acero)$/.test(o.material.userData.n)) return;
       const g = o.geometry, p = g.attributes.position, x = g.index, keep = []; M.multiplyMatrices(inv, o.matrixWorld);
       for (let k = 0; k < x.count; k += 3) { A.set(0, 0, 0); for (let j = 0; j < 3; j++) A.add(B.fromBufferAttribute(p, x.getX(k + j)).applyMatrix4(M)); A.divideScalar(3); if (!(Math.abs(A.x) < PU.ancho / 2 - .09 && A.y > .24 && A.y < PU.alto + .05 && A.z > -.3 && A.z < .2)) keep.push(x.getX(k), x.getX(k + 1), x.getX(k + 2)); }
       if (keep.length < x.count) g.setIndex(keep);
     });
-    const luna = vid.material, metal = new T.MeshStandardMaterial({ color: PU.marco || '#17191b', roughness: .45, metalness: .3, envMapIntensity: .6 }), rojo = PU.barra && new T.MeshStandardMaterial({ color: PU.barra, roughness: .4 }), jala = new T.MeshStandardMaterial({ color: '#b9bec2', roughness: .3, metalness: 1 }), base = .15, H = PU.alto, w = PU.ancho / 2; vid.visible = false;
+    const luna = vid.material, metal = new T.MeshStandardMaterial({ color: PU.marco || '#17191b', roughness: .45, metalness: .3, envMapIntensity: .6 }), rojo = PU.barra && new T.MeshStandardMaterial({ color: PU.barra, roughness: .4 }), jala = new T.MeshStandardMaterial({ color: '#b9bec2', roughness: .3, metalness: 1 }), base = .15, H = PU.alto, w = PU.ancho / 2, gira = PU.hojas === 'abatibles'; vid.visible = false;
     const vidrio = (a, x, an, z) => { const m = new T.Mesh(new T.PlaneGeometry(an, H), luna); m.position.set(x, base + H / 2, z); a.add(m); const n = new T.Mesh(m.geometry, luna); n.position.copy(m.position); n.rotation.y = Math.PI; a.add(n); };
-    const [iz, de] = PU.lados; vidrio(fija, -w - (iz - w) / 2, iz - w, -.12); vidrio(fija, w + (de - w) / 2, de - w, -.12);
+    if (PU.lados) { const [iz, de] = PU.lados; vidrio(fija, -w - (iz - w) / 2, iz - w, -.12); vidrio(fija, w + (de - w) / 2, de - w, -.12); }
     const caja = (a, x, y, an, al, m = metal, z = .03, f = .05) => { const b = new T.Mesh(new T.BoxGeometry(an, al, f), m); b.position.set(x, y, z); a.add(b); };
-    const hojas = [-1, 1].map(s => { const h = new T.Group(), c = s * w / 2; for (const q of [0, 1]) { caja(h, c + (q - .5) * (w - .06), base + H / 2, .06, H); caja(h, c, base + .05 + q * (H - .1), w, .1); } if (rojo) { caja(h, c, 1.15, w - .1, .13, rojo, .07, .03); caja(h, c, 1.15, w - .1, .13, rojo, -.01, .03); } else { caja(h, s * .11, 1.2, .03, .8, jala, .08, .03); caja(h, s * .11, 1.2, .03, .8, jala, -.02, .03); } vidrio(h, c, w - .1, .03); fija.add(h); return h; });
+    const hojas = [-1, 1].map(s => { const h = new T.Group(), c = s * w / 2; for (const q of [0, 1]) { caja(h, c + (q - .5) * (w - .06), base + H / 2, .06, H); caja(h, c, base + .05 + q * (H - .1), w, .1); } if (rojo) { caja(h, c, 1.15, w - .1, .13, rojo, .07, .03); caja(h, c, 1.15, w - .1, .13, rojo, -.01, .03); } else { caja(h, s * .11, 1.2, .03, .8, jala, .08, .03); caja(h, s * .11, 1.2, .03, .8, jala, -.02, .03); } vidrio(h, c, w - .1, .03); if (gira) { const e = new T.Group(); e.position.x = s * w; h.position.x = -s * w; e.add(h); fija.add(e); return e; } fija.add(h); return h; });
     scene.add(fija);
-    puertas = (p, dt) => { const m = !p ? 0 : clamp((3.4 - Math.hypot(p.x - PU.x, p.z - PU.z)) / 1.4, 0, 1), a = abierta; abierta = dt ? a + (m - a) * (1 - Math.exp(-dt * 5)) : m; if (Math.abs(abierta - m) < .002) abierta = m; hojas.forEach((h, k) => h.position.x = (k ? 1 : -1) * abierta * (w - .08)); return a !== abierta; };
+    automaticas.push((p, dt) => { const m = !p ? 0 : clamp((3.4 - Math.hypot(p.x - PU.x, p.z - PU.z)) / 1.4, 0, 1), a = abierta; abierta = dt ? a + (m - a) * (1 - Math.exp(-dt * 5)) : m; if (Math.abs(abierta - m) < .002) abierta = m; hojas.forEach((h, k) => { const s = k ? 1 : -1; if (gira) h.rotation.y = -s * abierta * 1.45; else h.position.x = s * abierta * (w - .08); }); return a !== abierta; });
   }
+  if (automaticas.length) puertas = (p, dt) => automaticas.map(f => f(p, dt)).some(Boolean);
   const marca = q => { // aro en el piso: a dónde va a caminar
     if (!q) { if (aro?.visible) { aro.visible = false; S.dirty = true; } return; }
     if (!aro) { aro = new T.Mesh(new T.RingGeometry(.2, .3, 40), new T.MeshBasicMaterial({ color: '#d6007f', transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); aro.rotation.x = -Math.PI / 2; aro.renderOrder = 4; scene.add(aro); }
-    aro.position.set(q[0], .19, q[1]); aro.visible = true;
+    aro.position.set(q[0], q[2], q[1]); aro.visible = true;
   };
   const pie = f => { S.pie = f; cam.near = f ? .1 : E.cerca || .05; if (!f) { puertas?.(null); goTo('general'); S.t = 1; } touch(); S.dirty = true; };
   const api = { pie, marca, puertas, state: S, setNoche, goTo, rotate, zoom, pan, step, level, reset: () => { S.goal = orb(); S.now.th -= Math.round((S.now.th - S.goal.th) / TAU) * TAU; touch(); S.dirty = true; }, front: (a, n = zone.frente) => { if (tapado(a)) return false; if (!n[0] && !n[1]) return true; const dx = cam.position.x - a[0], dz = cam.position.z - a[2]; return dx * n[0] + dz * n[1] > (zone.angulo ?? .5) * Math.hypot(dx, dz); }, info: R.info, hold: () => R.setAnimationLoop(null),

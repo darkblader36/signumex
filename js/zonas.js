@@ -2,6 +2,8 @@
 // Pieza: at = punto del botón; p, t, h = cámara (posición, mira, ángulo). Especificaciones: manual MOF-C10-03 (2024-1), imagen Nivel 2.
 // Zona: cerca y lejos = contornos del zoom; mover = hasta dónde se desplaza la mira; frente = hacia dónde ven los botones.
 
+import { OFICINAS } from './oficinas-muros.js';
+
 // Tótem: x a lo ancho y alto en metros, d = distancia hacia el frente
 const T = (x, y, d = .29) => [22 + .966 * x - .259 * d, y + .16, 16 + .259 * x + .966 * d];
 
@@ -9,11 +11,14 @@ export const ZONAS = {
   // Estación completa: medidas y volúmenes del plano de conjunto; acabados del edificio de oficinas son propuesta. f: [0, 0] = el botón se ve desde cualquier lado
   estacion: {
     escena: 'plaza', nombre: 'Estación completa', general: { p: [11, 14, 63], t: [9.6, 4.2, 16], h: 64 }, movil: { p: [8, 15, 54], t: [-3.6, 4.6, 14], h: 80 },
-    // Recorrido a pie: p = [x, z] del camino; con t es una parada (v = hacia dónde mira). Muros: [x0, z0, x1, z1, grosor extra]
+    // Recorrido a pie: p = [x, z] del camino; con t es una parada (v = hacia dónde mira); n: 1 = planta alta; salta = aparece ahí sin caminar. Muros: [x0, z0, x1, z1, grosor extra]
     pie: {
-      limite: [-28.2, 28.2, -31, 33.7], puerta: { x: -9.14, z: 4.09, giro: .7894, ancho: 2.3, alto: 2.6, lados: [7.25, 7.71], marco: '#c3c8cc', barra: '#cf1a2b' }, interior: (x, z) => (x + 14.63) * -.7099 + (z - 9.63) * -.7043 > -1.3 && (x + 14.63) * .7043 - (z - 9.63) * .7099 > 0 && x < -3 && z > -7 && x > -19,
-      edificio: [[-19.15, 9.63, -14.63, 9.63], [-14.63, 9.63, -10.02, 4.84], [-8.4, 3.21, -3.32, -1.77], [-3.32, -1.77, -3.32, -2.28], [-3.32, -2.28, 4.84, -2.28], [4.84, -2.28, 4.84, -13.17], [4.84, -13.17, -16.97, -13.17], [-16.97, -13.17, -16.97, -6.23], [-16.97, -6.23, -19.15, -6.23], [-19.15, -6.23, -19.15, 9.63]],
-      get muros() { return this._m ??= [...this.edificio, ...[[-16.8, 9.4, -16.8, -2.67], [-16.8, -2.67, -15.86, -3.68], [-15.86, -3.68, -3.6, -3.68], [-3.6, -3.68, -3.6, -1.7], [-10.16, -3.25, -6.86, -3.25, .25], [-13.07, 1, -13.07, -2.2, .42], [-10.22, 1, -10.22, -2.2, .42], [-12.25, 3.75, -12.25, 4.73, .4], [-14.62, 2.4, -14.62, 4.9, .42], [-14.62, 4.79, -16.8, 4.79, .4], [-8.23, 1.97, -6, -.27, .4], [-10.05, 5.65, -10.04, 5.66, .2], [-7.59, 3.17, -7.58, 3.18, .2]], ...[[2.97, 16.37, 7.07, 20.47, 0.35], [-2.83, 22.15, 1.27, 26.25, 0.35], [-2.4, -24.6, 2.9, -24.6, 0.4], [-2, -18.6, 2.4, -18.6, 0.3], [-2, -30.6, 2.4, -30.6, 0.3], [-7.1, 30.2, -7.1, 30.3, 0.55], [28, 26.8, 28, 30, 0.35], [20.95, 4.4, 20.95, 20, 1.1], [-0.4, -2.2, -0.4, -1.6, 0.27], [2.4, -2.2, 2.4, -1.6, 0.27]]]; },
+      limite: [-28.2, 28.2, -31, 33.7], puerta: [{ x: -9.14, z: 4.09, giro: .7894, ancho: 2.3, alto: 2.6, lados: [7.25, 7.71], marco: '#c3c8cc', barra: '#cf1a2b' }, { x: 1, z: -2.5, giro: 0, ancho: 2.2, alto: 2.6, hojas: 'abatibles' }],
+      dentro: (x, z) => x > -11.8 && x < 4.75 && z < -2.35 && z > -14 && !(x < -3.3 && z > -6.3), escalera: { x: [-6.25, -5.2, -3.12], z: [-8.52, -7.5, -6.48], y: [.15, 2.05, 3.95] },
+      interior: (x, z) => (x + 14.63) * -.7099 + (z - 9.63) * -.7043 > -1.3 && (x + 14.63) * .7043 - (z - 9.63) * .7099 > 0 && x < -3 && z > -7 && x > -19,
+      edificio: [[-19.15, 9.63, -14.63, 9.63], [-14.63, 9.63, -10.02, 4.84], [-8.4, 3.21, -3.32, -1.77], [-3.32, -1.77, -3.32, -2.28], [-3.32, -2.28, -0.1, -2.28], [2.1, -2.28, 4.84, -2.28], [4.84, -2.28, 4.84, -13.17], [4.84, -13.17, -16.97, -13.17], [-16.97, -13.17, -16.97, -6.23], [-16.97, -6.23, -19.15, -6.23], [-19.15, -6.23, -19.15, 9.63]],
+      get muros() { return this._m ??= [...this.edificio, ...OFICINAS[0], ...[[-16.8, 9.4, -16.8, -2.67], [-16.8, -2.67, -15.86, -3.68], [-15.86, -3.68, -3.6, -3.68], [-3.6, -3.68, -3.6, -1.7], [-10.16, -3.25, -6.86, -3.25, .25], [-13.07, 1, -13.07, -2.2, .42], [-10.22, 1, -10.22, -2.2, .42], [-12.25, 3.75, -12.25, 4.73, .4], [-14.62, 2.4, -14.62, 4.9, .42], [-14.62, 4.79, -16.8, 4.79, .4], [-8.23, 1.97, -6, -.27, .4], [-10.05, 5.65, -10.04, 5.66, .2], [-7.59, 3.17, -7.58, 3.18, .2]], ...[[2.97, 16.37, 7.07, 20.47, 0.35], [-2.83, 22.15, 1.27, 26.25, 0.35], [-2.4, -24.6, 2.9, -24.6, 0.4], [-2, -18.6, 2.4, -18.6, 0.3], [-2, -30.6, 2.4, -30.6, 0.3], [-7.1, 30.2, -7.1, 30.3, 0.55], [28, 26.8, 28, 30, 0.35], [20.95, 4.4, 20.95, 20, 1.1], [-0.4, -2.2, -0.4, -1.6, 0.27], [2.4, -2.2, 2.4, -1.6, 0.27]]]; },
+      altos: OFICINAS[1],
       camino: [
         { p: [13, 33.1], v: [-1, 4.2, 22], t: 'Llegada', d: 'Estás en la banqueta, en la entrada. A la izquierda está el tótem de OXXO y al fondo la tienda.' },
         { p: [14.6, 32.2], v: [28, 7.4, 28.4], t: 'Tótem de Pemex', d: 'Mide 12.48 m. Los precios se leen desde los dos sentidos de la avenida.' },
@@ -24,13 +29,35 @@ export const ZONAS = {
         { p: [-1.6, 17.6] },
         { p: [-3, 10.2], v: [-9.4, 4.1, 3.8], t: 'Tienda OXXO', d: 'Un solo piso, con la franja roja, el muro amarillo y el letrero sobre la entrada.' },
         { p: [-7.9, 5.35] },
-        { p: [-10.3, 2.95], v: [-13.6, 1.3, -.6], t: 'Dentro de la tienda', d: 'Góndolas al centro y refrigeradores al fondo, con el acomodo del plano. Los productos son de muestra.' },
+        { p: [-10.3, 2.95], v: [-13.6, 1.3, -.6], id: 'tienda', t: 'Dentro de la tienda', d: 'Góndolas al centro y refrigeradores al fondo, con el acomodo del plano. Los productos son de muestra.' },
         { p: [-11.3, 1.95], v: [-15.2, 1.2, 4.7], t: 'Caja', d: 'El mostrador queda junto a la entrada, con vista a toda la tienda.' },
         { p: [-10.3, 2.95] },
         { p: [-7.9, 5.35] },
         { p: [-4.6, 4.4] },
-        { p: [1.4, 3.4], v: [0.9, 3.4, -2], t: 'Entrada a oficinas', d: 'El portal de pizarra marca el acceso. Arriba quedan los privados y la sala de juntas.' },
-        { p: [6.6, 1.6] },
+        { p: [1.2, 3.4], v: [0.9, 2.8, -2], id: 'oficinas', t: 'Entrada a oficinas', d: 'El portal de pizarra marca el acceso. La puerta se abre al acercarte.' },
+        { p: [1, -1] },
+        { p: [.98, -4.6] },
+        { p: [.7, -6.1], v: [-2.1, .95, -4.3], t: 'Facturación', d: 'El mostrador queda a la vista desde la entrada. Una ventanilla atiende hacia la calle.' },
+        { p: [-2.35, -6.15] },
+        { p: [-2.48, -9.4], v: [-.4, .85, -9.5], t: 'Café', d: 'Barra con tarja, alacena y una mesa para el personal, junto al pasillo.' },
+        { p: [-3.9, -9.45] },
+        { p: [-3.95, -10.55], v: [-5.3, .85, -12.1], t: 'Encargado de tráfico', d: 'Aquí se organizan las pipas. Las rutas van en el pizarrón y la ventana mira al patio.' },
+        { p: [-3.9, -9.45] },
+        { p: [-2.48, -9.2] },
+        { p: [-2.45, -6.98] },
+        { p: [-5.72, -6.98] },
+        { p: [-5.72, -8.02] },
+        { p: [-2.4, -8.02], n: 1 },
+        { p: [.02, -7.95], n: 1 },
+        { p: [.05, -6.2], n: 1, v: [2.9, 4.5, -4.1], t: 'Privado', d: 'Es uno de los dos privados del segundo piso. Tiene ventana al frente y al costado.' },
+        { p: [.02, -7.95], n: 1 },
+        { p: [-1.15, -8.4], n: 1 },
+        { p: [-1.12, -10.75], n: 1, v: [-3.9, 4.4, -12.3], t: 'Sala de juntas', d: 'Mesa para ocho personas y pantalla. El volumen sale del muro y mira a la zona de diésel.' },
+        { p: [-1.2, -8.95], n: 1 },
+        { p: [-3.7, -9.3], n: 1 },
+        { p: [-5.4, -9.6], n: 1 },
+        { p: [-6.3, -10.75], n: 1, v: [-10.4, 4.5, -11], t: 'Contabilidad', d: 'Cinco lugares de trabajo con luz natural y un archivo al fondo.' },
+        { p: [6.6, 1.6], salta: 1 },
         { p: [8.4, -5] },
         { p: [8.2, -15] },
         { p: [6.4, -20.6], v: [0.2, 1.2, -24.6], t: 'Zona de diésel', d: 'Un dispensario al centro y un satélite a cada lado, para llenar los dos tanques del tráiler.' },
@@ -42,7 +69,7 @@ export const ZONAS = {
         { p: [14.6, 25.4], v: [-2.4, 3.2, 8], t: 'Vista general', d: 'Desde aquí se ve la estación completa. Sigue caminando por donde quieras.' },
       ],
     },
-    tapa: [[-14.4, 4.8, -13.1, -2.4, 8], [-19, -10.5, -6, 3.5, 6.2], [-15, -5, -6, -.5, 6.2]], pedir: ['Cotizar un proyecto', 'Estación completa'], fuente: 'Medidas del plano de conjunto. Acabados de oficinas y alto del tótem de OXXO: propuesta.',
+    tapa: [[-14.4, 4.8, -13.1, -2.4, 8], [-19, -10.5, -6, 3.5, 6.2], [-15, -5, -6, -.5, 6.2]], pedir: ['Cotizar un proyecto', 'Estación completa'], fuente: 'Medidas del plano de conjunto. Acabados y muebles de oficinas y alto del tótem de OXXO: propuesta.',
     centro: [-3, 7], cerca: [21, 27, 4], lejos: [60, 63], rodeo: [24, 30], mover: { x: [-22, 24], z: [-26, 30], y: [.8, 6] }, altura: [1.7, 34], inclina: [.72, 1.54], barda: [29, 31, 7.5], frente: [.71, .71], angulo: .1,
     piezas: [
       { id: 'plaza', l: 'El letrero se enciende y las luces bajo la franja alumbran la entrada.', n: 'Tienda OXXO', at: [-8.2, 5.3, 5], p: [1.6, 2.4, 15.4], t: [-8.7, 4.3, 3.9], h: 62,
@@ -50,10 +77,10 @@ export const ZONAS = {
         s: [['Frente', '16 m, a 45° de la avenida'], ['Alto', '6.30 m, un piso'], ['Letreros', '2, con luz']] },
       { id: 'tienda', l: 'El interior iluminado se ve desde la avenida.', n: 'Interior', at: [-7, 1.6, 3.4], p: [-5.2, 1.75, 8.8], t: [-9.4, 1.6, 3.6], h: 64,
         d: 'Sigue el acomodo del plano: caja junto a la entrada, góndolas al centro y refrigeradores al fondo.',
-        s: [['Refrigeradores', '10 puertas de cuarto frío'], ['Góndolas', '2'], ['Productos', 'De muestra']] },
-      { id: 'oficinas', l: 'Luz en la entrada y en algunas ventanas.', n: 'Oficinas', at: [2.6, 6.2, -2], p: [12.4, 2.6, 11], t: [1.2, 4, -2.6], h: 56,
-        d: 'Edificio de dos pisos junto a la tienda, en piedra gris clara y pizarra. El portal marca el acceso.',
-        s: [['Alto', '8.00 a 8.50 m'], ['Planta baja', 'Recepción, facturación y servicios'], ['Planta alta', 'Privados, sala de juntas y contabilidad']] },
+        s: [['Refrigeradores', '10 puertas de cuarto frío'], ['Góndolas', '2'], ['Productos', 'De muestra']], pie: 'tienda' },
+      { id: 'oficinas', l: 'Los dos pisos se ven iluminados por las ventanas.', n: 'Oficinas', at: [2.6, 6.2, -2], p: [12.4, 2.6, 11], t: [1.2, 4, -2.6], h: 56,
+        d: 'Edificio de dos pisos junto a la tienda, en piedra gris clara y pizarra. El interior sigue las dos plantas del plano.',
+        s: [['Alto', '8.00 a 8.50 m'], ['Planta baja', 'Facturación, control de gas, tráfico y café'], ['Planta alta', 'Dos privados, sala de juntas y contabilidad']], pie: 'oficinas' },
       { id: 'despacho', l: 'Las luminarias del techo alumbran toda la zona de carga.', n: 'Dispensarios', at: [5.3, 1.9, 18.9], p: [12.6, 2.0, 23.6], t: [2.4, 2.35, 21.2], h: 60,
         d: 'Dos dispensarios con cuatro posiciones de carga para Magna y Premium.',
         s: [['Techo', '15.42 × 7.35 m'], ['Altura libre', '4.50 m'], ['Posiciones', '4']] },

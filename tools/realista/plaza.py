@@ -129,7 +129,8 @@ def ventana(F,u,z,w,h,n=1,m='cristal',off=0,hz=(),fr=.05,rec=.14,mm='grafito'): 
     for y in hz: shape([[(-w/2,y-fr/2),(w/2,y-fr/2),(w/2,y+fr/2),(-w/2,y+fr/2)]],.06,mm,K@at(0,0,-rec+.005))
     ms=m if isinstance(m,(list,tuple)) else [m]*n
     for i in range(n):
-        if ms[i]: shape([[(-w/2+i*w/n,-h/2),(-w/2+(i+1)*w/n,-h/2),(-w/2+(i+1)*w/n,h/2),(-w/2+i*w/n,h/2)]],.012,ms[i],K@at(0,0,-rec))
+        if ms[i]=='luna': luna(K@at(0,0,-rec+.006),-w/2+i*w/n,-h/2,w/n,h)
+        elif ms[i]: shape([[(-w/2+i*w/n,-h/2),(-w/2+(i+1)*w/n,-h/2),(-w/2+(i+1)*w/n,h/2),(-w/2+i*w/n,h/2)]],.012,ms[i],K@at(0,0,-rec))
 def caja(F,u0,u1,z0,z1,d0,d1,m,b=0): # prisma en el sistema del muro; d: distancia hacia afuera
     shape([[(u0,z0),(u1,z0),(u1,z1),(u0,z1)]],d1-d0,m,F@at(0,0,d0),b)
 def puerta(F,u,w=.95,h=2.15,m='grafito'): caja(F,u,u+w,.15,.15+h,-.1,-.02,m,.004); caja(F,u+w-.16,u+w-.12,1.05,1.35,-.02,.04,'acero',.004)
@@ -200,29 +201,31 @@ def interior(): # acomodo del plano: cuarto frío de 10 puertas, dos góndolas, 
     # congeladores junto al cristal
     F,L=marco(a2,a3)
     for u in(10.7,12.35): M=F@at(u,.15,-.85)@Matrix.Rotation(-pi/2,4,'X'); box(1.5,.75,.85,0,0,.425,'blanco',.04,3); box(1.44,.69,.03,0,0,.87,'cristal',.01); box(1.51,.76,.18,0,0,.6,'oxrojo',.01); M=Matrix()
+mat('vidrio',c='#0a0f0d',r=.03)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'oficinas.py')).read())
 def oficinas():
     global M
     H1,H2,H3=8.0,8.3,8.5; m1=(-.25,2.28); X0,X1=4.84+.85,5.0
     # losa y azoteas
     ALTO=Polygon([(-14.55,13.17),(-14.55,9.97),(-11.9,9.97),(-11.9,8.5),(-6.5,8.5),(-6.5,6.23),(-3.32,6.23),(-3.32,2.28),(4.84,2.28),(4.84,13.17)]); flat(ALTO.buffer(-.2),7.5,'grava2'); flat(PIE.difference(TND).buffer(-.2).difference(ALTO),4.3,'grava2')
     # cuerpo de pizarra con la ventanilla de pago
-    F,L=muro(b1,m1,0,H2,'pizarra',[(1.03,1.42,.62,1.0)]); ventana(F,1.03,1.42,.62,1.0,1,'cristalb'); caja(F,.62,2.12,1.12,1.2,-.05,.32,'acero',.005)
+    F,L=muro(b1,m1,0,H2,'pizarra',[(1.03,1.42,.62,1.0)]); ventana(F,1.03,1.42,.62,1.0,1,'luna'); caja(F,.62,2.12,1.12,1.2,-.05,.32,'acero',.005)
     # cuerpo claro de dos pisos con la ventana enmarcada
-    x=.14; F,L=marco(m1,b2); F,L=muro(m1,b2,0,H1,'piedra',[(1.67,5.47,2.11,1.07),(3.23,1.0,1.6,1.4)],.4,x); ventana(F,1.67,5.47,2.11,1.07,2,['cristalb','cristal'],x,(),.05,.2); ventana(F,3.23,1.0,1.6,1.4,2,'cristal',x)
+    x=.14; F,L=marco(m1,b2); F,L=muro(m1,b2,0,H1,'piedra',[(1.67,5.47,2.11,1.07),(3.23,1.0,1.6,1.4),(.13,.15,2.24,2.62)],.4,x); ventana(F,1.67,5.47,2.11,1.07,2,'luna',x,(),.05,.2); ventana(F,3.23,1.0,1.6,1.4,2,'luna',x)
     shape([[(1.27,5.05),(4.18,5.05),(4.18,6.95),(1.27,6.95)],[(1.67,5.47),(1.67,6.54),(3.78,6.54),(3.78,5.47)]],.16,'grafito',F@at(0,0,x),.006); caja(F,0,.02,0,H1,-.05,x,'piedra'); caja(F,-.06,L+.02,H1,H1+.1,-.3,x+.08,'grafito',.005); caja(F,0,L,H1-.24,H1-.2,x-.01,x+.02,'lineaplaza')
     # portal de acceso: 3.35 m de ancho y 4.40 m de alto
     p0,p1=-.42,2.93; solid(rbx(p0,0,p1,4.4).difference(rbx(p0+.55,.0,p1-.56,2.9)),.86,'pizarra',F@at(0,0,0),0); caja(F,p0-.03,p1+.03,4.4,4.46,-.0,.9,'grafito',.005); caja(F,p0+.55,p1-.56,2.87,2.9,.8,.85,'lineaplaza')
     text('OFICINAS',.36,.04,'letraluz',F@at((p0+p1)/2,3.62,.862),F8); u0,u1=p0+.55,p1-.56
-    caja(F,u0,u1,.15,2.9,x-.02,x+.02,'grafito'); ventana(F,u0+.02,.15,u1-u0-.04,2.72,3,['cristalb','cristalb','cristalb'],x+.09,(.95,),.05,.05); caja(F,u0+.86,u0+.89,.95,1.6,x+.09,x+.14,'acero',.004)
+    shape([[(u0,.15),(u0+.05,.15),(u0+.05,2.72),(u1-.05,2.72),(u1-.05,.15),(u1,.15),(u1,2.79),(u0,2.79)]],.2,'grafito',F@at(0,0,-.2))
     for u in(u0+.5,u1-.5): quad(.18,.18,tuple(F@Vector((u,2.897,.5))),(-1,0,0),(0,1,0),'luzplaza')
     # costado derecho, con el volumen volado del baño
-    F,L=muro(b2,b3,0,H1,'piedra',[(1.0,1.0,1.4,1.4),(3.6,2.0,.8,.6),(5.4,2.0,.8,.6),(7.6,.15,.95,2.15),(1.1,5.0,2.4,1.5),(7.6,5.0,2.4,1.5)]); ventana(F,1.0,1.0,1.4,1.4,1,'cristalb'); ventana(F,3.6,2.0,.8,.6); ventana(F,5.4,2.0,.8,.6); puerta(F,7.6); ventana(F,1.1,5.0,2.4,1.5,2,mezcla(2,3)); ventana(F,7.6,5.0,2.4,1.5,2,mezcla(2,5))
+    F,L=muro(b2,b3,0,H1,'piedra',[(1.0,1.0,1.4,1.4),(3.6,2.0,.8,.6),(5.4,2.0,.8,.6),(7.6,.15,.95,2.15),(1.1,5.0,2.4,1.5),(7.6,5.0,2.4,1.5)]); ventana(F,1.0,1.0,1.4,1.4,1,'luna'); ventana(F,3.6,2.0,.8,.6,1,'luna'); ventana(F,5.4,2.0,.8,.6); puerta(F,7.6); ventana(F,1.1,5.0,2.4,1.5,2,'luna'); ventana(F,7.6,5.0,2.4,1.5,2,'luna')
     caja(F,4.64,6.64,3.87,H3,-.1,.85,'pizarra'); caja(F,4.6,6.68,H3,H3+.08,-.1,.9,'grafito'); caja(F,5.3,5.98,6.4,6.95,.84,.87,'grafito'); caja(F,5.35,5.93,6.45,6.9,.865,.875,'cristalb')
     # fondo: servicios, sala de juntas volada y cochera
-    F,L=muro(b3,b4,0,3.95,'pizarra',[(1.0,.15,.95,2.15),(2.4,.15,1.9,2.15),(5.0,.15,.95,2.15),(8.6,1.0,2.2,1.4),(12.2,.15,.95,2.15)]); puerta(F,1.0); puerta(F,2.4,1.9); puerta(F,5.0); puerta(F,12.2); ventana(F,8.6,1.0,2.2,1.4,2)
-    F,L=muro(b3,(-14.55,13.17),3.95,H1,'piedra',[(1.3,5.0,2.6,1.5),(12.2,5.0,5.2,1.5)]); ventana(F,1.3,5.0,2.6,1.5,2,mezcla(2,6)); ventana(F,12.2,5.0,5.2,1.5,4,mezcla(4,12))
-    G2=F@at(0,0,.8); caja(F,5.3,10.4,3.87,H3,-.1,.8,'pizarra'); caja(F,5.26,10.44,H3,H3+.08,-.1,.85,'grafito'); caja(G2,6.2,9.5,4.85,6.65,-.01,.05,'grafito',.004)
-    for i in range(4): caja(G2,6.26+i*.8,7.02+i*.8,4.91,6.59,.045,.055,mezcla(4,2)[i])
+    F,L=muro(b3,b4,0,3.95,'pizarra',[(1.0,.15,.95,2.15),(2.4,.15,1.9,2.15),(5.0,.15,.95,2.15),(8.6,1.0,2.2,1.4),(12.2,.15,.95,2.15)]); puerta(F,1.0); puerta(F,2.4,1.9); puerta(F,5.0); puerta(F,12.2); ventana(F,8.6,1.0,2.2,1.4,2,'luna')
+    F,L=muro(b3,(-14.55,13.17),3.95,H1,'piedra',[(1.3,5.0,2.6,1.5),(12.2,5.0,5.2,1.5),(5.42,3.95,4.86,2.8)]); ventana(F,1.3,5.0,2.6,1.5,2,'luna'); ventana(F,12.2,5.0,5.2,1.5,4,['luna']*3+['cristal'])
+    caja(F,5.3,10.4,3.87,3.945,-.1,.8,'pizarra'); caja(F,5.3,10.4,6.76,H3,-.1,.8,'pizarra'); caja(F,5.3,5.4,3.945,6.76,-.1,.8,'pizarra'); caja(F,10.3,10.4,3.945,6.76,-.1,.8,'pizarra'); caja(F,5.26,10.44,H3,H3+.08,-.1,.85,'grafito')
+    solid(rbx(5.4,3.945,10.3,6.76).difference(rbx(6.26,4.91,9.46,6.59)),.1,'pizarra',F@at(0,0,.7),0); ventana(F,6.26,4.91,3.2,1.68,4,'luna',.85,(),.05,.1)
     # cochera de un piso, con cortina y rampa
     F,L=muro(b4,c1,0,4.4,'pizarra',[(.5,.0,5.9,2.9)]); caja(F,.5,6.4,0,2.9,-.2,-.14,'grafito')
     for i in range(18): caja(F,.52,6.38,.05+i*.16,.17+i*.16,-.14,-.12,'lamina')
@@ -238,7 +241,7 @@ def oficinas():
     for x,y in((-9,11),(1,8),(2.6,10.6)): equipo(x,y,7.5)
 def plaza():
     global G,M
-    G='plaza'; tienda_oxxo(); interior(); oficinas()
+    G='plaza'; tienda_oxxo(); interior(); oficinas(); interior_oficinas()
 def estante(x,y,w,lv,s): # góndola con productos
     box(w,.04,lv*.36+.1,x,y,(lv*.36+.1)/2,'blanco',0)
     for i in range(lv):
@@ -352,10 +355,12 @@ if os.path.basename(sys.argv[0])=='plaza.py':
     MAT['tabletas'].node_tree  # número de estación en blanco: ver tabletas-plaza.jpg
     for n in MAT['tabletas'].node_tree.nodes:
         if n.type=='TEX_IMAGE': n.image=img(DC+'tabletas-plaza.jpg')
+    if os.environ.get('SOLO')=='oficinas': # solo el edificio de oficinas, para revisarlo rápido
+        G='plaza'; flat(PIE,.15,'blanco'); flat(rbx(-40,-40,40,40),0,'asfalto2'); oficinas(); interior_oficinas(); juntar(); luz(); bpy.ops.wm.save_as_mainfile(filepath=S+'plz-ofi.blend'); sys.exit()
     despacho(); TX0,TY0=px(984,1070); TR=90; totem(); plaza(); jardin(); suelo(); arbol(); arbol(900,1.0,0,5,'arbusto','hoja2',0)
-    G='vidrio'; mat('vidrio',c='#0a0f0d',r=.03); F,L=marco(a2,a3); caja(F,.55,L-.55,.15,2.75,-.13,-.12,'vidrio')
+    G='vidrio'; F,L=marco(a2,a3); caja(F,.55,L-.55,.15,2.75,-.13,-.12,'vidrio')
     juntar()
-    for g in('techo','totem','jardin','diesel','plaza'):
+    for g in('techo','totem','jardin','diesel','plaza','oficina'):
         o=OB[g]; bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35)); o.select_set(False)
     for i,x in enumerate((-4.1,4.1)):
         o=OB['isla'] if i==0 else bpy.data.objects.new('isla2',OB['isla'].data)

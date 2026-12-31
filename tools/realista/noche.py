@@ -13,7 +13,7 @@ LUZ={('techo','lampara'):42,('techo','led'):5,('techo','verde'):.95,('techo','ac
  ('isla','led'):5,('isla','letras'):.9,('isla','verde'):.45,('isla','lcd'):1.3,('isla','panel'):1.0,('isla','agua'):.35,
  ('tienda','luztienda'):22,('tienda','led'):5,('tienda','letras'):2.4,
  ('plaza','oxluzr'):2.0,('plaza','oxluza'):2.0,('plaza','oxluzb'):2.4,('plaza','refri'):1.6,('plaza','lcd'):1.2,('jardin','oxluzr'):1.8,('jardin','oxluza'):1.8,('jardin','oxluzb'):2.2,
- ('plaza','luztienda'):22,('plaza','luzplaza'):26,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,('jardin','letraluz'):1.6,
+ ('plaza','luztienda'):22,('plaza','luzplaza'):26,('oficina','luzof'):17,('oficina','pantof'):1.2,('plaza','lineaplaza'):6,('plaza','letraluz'):2.6,('plaza','cristalb'):.6,('jardin','lampara'):0,('jardin','lineaplaza'):6,('jardin','letraluz'):1.6,
  ('diesel','led'):5,('diesel','letras'):.9,('diesel','verde'):.45,('diesel','lcd'):1.3,('diesel','panel'):1.0,('diesel','agua'):.35,
  ('tractor','faro'):5,('tractor','ambar'):3,('tractor','calavera'):1.6,('remolque','ambar'):3,('remolque','calavera'):2.6}
 if E=='plz': LUZ={k:v for k,v in LUZ.items() if k[0] not in('tractor','remolque')}  # estacionado y descargando: luces apagadas
@@ -30,7 +30,7 @@ for o in bpy.data.objects:
             for l in list(e.links): t.links.remove(l)
             if s:
                 L=b.inputs['Base Color'].links
-                if k[1] not in('led','lampara','luztienda','luzplaza','lineaplaza'):
+                if k[1] not in('led','lampara','luztienda','luzplaza','lineaplaza','luzof'):
                     if k[1]=='cristalb': e.default_value=(1,.62,.27,1)
                     elif L: t.links.new(L[0].from_socket,e)
                     else: e.default_value=b.inputs['Base Color'].default_value
