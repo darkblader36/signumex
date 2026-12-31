@@ -2,7 +2,7 @@
 // Pieza: at = punto del botón; p, t, h = cámara (posición, mira, ángulo). Especificaciones: manual MOF-C10-03 (2024-1), imagen Nivel 2.
 // Zona: cerca y lejos = contornos del zoom; mover = hasta dónde se desplaza la mira; frente = hacia dónde ven los botones.
 
-import { OFICINAS } from './oficinas-muros.js';
+import { OFICINAS } from './oficinas-muros.js?v=c74a2e14';
 
 // Tótem: x a lo ancho y alto en metros, d = distancia hacia el frente
 const T = (x, y, d = .29) => [22 + .966 * x - .259 * d, y + .16, 16 + .259 * x + .966 * d];
@@ -76,11 +76,11 @@ export const ZONAS = {
         d: 'La fachada mira a los dispensarios, así que el cliente la ve mientras carga. Lleva un segundo letrero hacia la avenida.',
         s: [['Frente', '16 m, a 45° de la avenida'], ['Alto', '6.30 m, un piso'], ['Letreros', '2, con luz']] },
       { id: 'tienda', l: 'El interior iluminado se ve desde la avenida.', n: 'Interior', at: [-7, 1.6, 3.4], p: [-5.2, 1.75, 8.8], t: [-9.4, 1.6, 3.6], h: 64,
-        d: 'Sigue el acomodo del plano: caja junto a la entrada, góndolas al centro y refrigeradores al fondo.',
+        d: 'Caja junto a la entrada, góndolas al centro y refrigeradores al fondo.',
         s: [['Refrigeradores', '10 puertas de cuarto frío'], ['Góndolas', '2'], ['Productos', 'De muestra']], pie: 'tienda' },
       { id: 'oficinas', l: 'Los dos pisos se ven iluminados por las ventanas.', n: 'Oficinas', at: [2.6, 6.2, -2], p: [12.4, 2.6, 11], t: [1.2, 4, -2.6], h: 56,
-        d: 'Edificio de dos pisos junto a la tienda, en piedra gris clara y pizarra. El interior sigue las dos plantas del plano.',
-        s: [['Alto', '8.00 a 8.50 m'], ['Planta baja', 'Facturación, control de gas, tráfico y café'], ['Planta alta', 'Dos privados, sala de juntas y contabilidad']], pie: 'oficinas' },
+        d: 'Dos pisos de piedra gris y pizarra, junto a la tienda.',
+        s: [['Alto', '8.00 a 8.50 m'], ['Planta baja', 'Facturación, tráfico y café'], ['Planta alta', 'Privados, juntas y contabilidad']], pie: 'oficinas' },
       { id: 'despacho', l: 'Las luminarias del techo alumbran toda la zona de carga.', n: 'Dispensarios', at: [5.3, 1.9, 18.9], p: [12.6, 2.0, 23.6], t: [2.4, 2.35, 21.2], h: 60,
         d: 'Dos dispensarios con cuatro posiciones de carga para Magna y Premium.',
         s: [['Techo', '15.42 × 7.35 m'], ['Altura libre', '4.50 m'], ['Posiciones', '4']] },
