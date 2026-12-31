@@ -25,7 +25,7 @@ const LUCES = {
   techo: { lampara: 3, led: 1.1, verde: .8, acrilico: 1.15, rojoluz: .72 },
   totem: { led: 1.1, acrilico: 1.15, rojoluz: .72, tabletas: .9 },
   isla: { led: 1, letras: .75, verde: .16, lcd: .8, panel: .6, agua: .3 },
-  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5 }, jardin: { lampara: 3, lineaplaza: 1.3, letraluz: 1 }, diesel: { led: 1, letras: .75, verde: .3, tapa: .3, lcd: .8, panel: .6, agua: .3 },
+  plaza: { luztienda: 3, luzplaza: 3, lineaplaza: 1.3, letraluz: 1.1, cristalb: .5, oxluzr: .85, oxluza: .9, oxluzb: 1, refri: .9, lcd: .8 }, jardin: { lampara: 3, oxluzr: .85, oxluza: .9, oxluzb: 1 }, diesel: { led: 1, letras: .75, verde: .3, tapa: .3, lcd: .8, panel: .6, agua: .3 },
   tienda: { luztienda: 3, led: 1.1, letras: 1 },
   tractor: { faro: 3, ambar: 2.2, calavera: 1.4 }, remolque: { ambar: 2.2, calavera: 2 },
 };
@@ -265,14 +265,14 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
     glb.scene.traverse(o => {
       if (!o.isMesh) return; if (o.material.name.startsWith('vidrio')) { vid = o; return; } if (o.material.userData.g !== 'plaza' || !/^(grafito|acero)$/.test(o.material.userData.n)) return;
       const g = o.geometry, p = g.attributes.position, x = g.index, keep = []; M.multiplyMatrices(inv, o.matrixWorld);
-      for (let k = 0; k < x.count; k += 3) { A.set(0, 0, 0); for (let j = 0; j < 3; j++) A.add(B.fromBufferAttribute(p, x.getX(k + j)).applyMatrix4(M)); A.divideScalar(3); if (!(Math.abs(A.x) < PU.ancho / 2 - .09 && A.y > .24 && A.y < 3.1 && A.z > -.3 && A.z < .2)) keep.push(x.getX(k), x.getX(k + 1), x.getX(k + 2)); }
+      for (let k = 0; k < x.count; k += 3) { A.set(0, 0, 0); for (let j = 0; j < 3; j++) A.add(B.fromBufferAttribute(p, x.getX(k + j)).applyMatrix4(M)); A.divideScalar(3); if (!(Math.abs(A.x) < PU.ancho / 2 - .09 && A.y > .24 && A.y < PU.alto + .05 && A.z > -.3 && A.z < .2)) keep.push(x.getX(k), x.getX(k + 1), x.getX(k + 2)); }
       if (keep.length < x.count) g.setIndex(keep);
     });
-    const luna = vid.material, metal = new T.MeshStandardMaterial({ color: '#17191b', roughness: .45, metalness: .3, envMapIntensity: .6 }), jala = new T.MeshStandardMaterial({ color: '#b9bec2', roughness: .3, metalness: 1 }), base = .15, H = PU.alto, w = PU.ancho / 2; vid.visible = false;
+    const luna = vid.material, metal = new T.MeshStandardMaterial({ color: PU.marco || '#17191b', roughness: .45, metalness: .3, envMapIntensity: .6 }), rojo = PU.barra && new T.MeshStandardMaterial({ color: PU.barra, roughness: .4 }), jala = new T.MeshStandardMaterial({ color: '#b9bec2', roughness: .3, metalness: 1 }), base = .15, H = PU.alto, w = PU.ancho / 2; vid.visible = false;
     const vidrio = (a, x, an, z) => { const m = new T.Mesh(new T.PlaneGeometry(an, H), luna); m.position.set(x, base + H / 2, z); a.add(m); const n = new T.Mesh(m.geometry, luna); n.position.copy(m.position); n.rotation.y = Math.PI; a.add(n); };
     const [iz, de] = PU.lados; vidrio(fija, -w - (iz - w) / 2, iz - w, -.12); vidrio(fija, w + (de - w) / 2, de - w, -.12);
     const caja = (a, x, y, an, al, m = metal, z = .03, f = .05) => { const b = new T.Mesh(new T.BoxGeometry(an, al, f), m); b.position.set(x, y, z); a.add(b); };
-    const hojas = [-1, 1].map(s => { const h = new T.Group(), c = s * w / 2; for (const q of [0, 1]) { caja(h, c + (q - .5) * (w - .06), base + H / 2, .06, H); caja(h, c, base + .05 + q * (H - .1), w, .1); } caja(h, s * .11, 1.2, .03, .8, jala, .08, .03); caja(h, s * .11, 1.2, .03, .8, jala, -.02, .03); vidrio(h, c, w - .1, .03); fija.add(h); return h; });
+    const hojas = [-1, 1].map(s => { const h = new T.Group(), c = s * w / 2; for (const q of [0, 1]) { caja(h, c + (q - .5) * (w - .06), base + H / 2, .06, H); caja(h, c, base + .05 + q * (H - .1), w, .1); } if (rojo) { caja(h, c, 1.15, w - .1, .13, rojo, .07, .03); caja(h, c, 1.15, w - .1, .13, rojo, -.01, .03); } else { caja(h, s * .11, 1.2, .03, .8, jala, .08, .03); caja(h, s * .11, 1.2, .03, .8, jala, -.02, .03); } vidrio(h, c, w - .1, .03); fija.add(h); return h; });
     scene.add(fija);
     puertas = (p, dt) => { const m = !p ? 0 : clamp((3.4 - Math.hypot(p.x - PU.x, p.z - PU.z)) / 1.4, 0, 1), a = abierta; abierta = dt ? a + (m - a) * (1 - Math.exp(-dt * 5)) : m; if (Math.abs(abierta - m) < .002) abierta = m; hojas.forEach((h, k) => h.position.x = (k ? 1 : -1) * abierta * (w - .08)); return a !== abierta; };
   }
