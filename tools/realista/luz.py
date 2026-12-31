@@ -23,8 +23,11 @@ def rodadas(n): # rodadas y manchas del asfalto
         for q in(-.85,.85): m*=1-.16*l*np.exp(-((X-c-q)/.32)**2)
     return m
 for f in sys.argv[1:]:
-    g=f.removeprefix('n-'); RANGE=3 if g!=f else 12  # de noche hay menos luz: más precisión en lo oscuro
+    g=f.removeprefix('n-'); RANGE=3 if g!=f or g=='plz-oficina' else 12  # de noche hay menos luz: más precisión en lo oscuro
     a=np.load(f'{S}lm_{f}.npy').copy(); a=den(a,f)
+    if g=='plz-oficina': # cierra las líneas oscuras donde un muro topa con otro (hasta 4 puntos)
+        for op in(np.maximum,np.minimum):
+            for ax in(0,1): b=a.copy(); [op(b,np.roll(a,k,ax),out=b) for k in(-2,-1,1,2)]; a=b
     if g!=f and g in('ext-calle','ext-jardin','log-sombra','plz-calle','plz-jardin'): a=.3*a+.7*(a.mean(2)+.012)[...,None]*np.array([1.06,1,.84])  # el cielo azul teñía el pasto y las banquetas
     if g=='ext-calle': a=a*rodadas(a.shape[0])[...,None]
     if g=='plz-calle': # rodadas de la avenida
@@ -68,4 +71,4 @@ for f in sys.argv[1:]:
             u,w=np.abs(X-c),Z-9.2; line=np.maximum(line,((u<.14)&(w>-1)&(w<.35))|((w>=.35)&(w<1.15)&(u<(1.15-w)*.55)))
         if g!='piso': line*=0  # en el exterior la pintura es parte del modelo
         line=line*(.55+.45*(nz(220,9)>.42)); a=a*(1+line[...,None]*(np.array([1.25,.80,.10])-1))
-    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{f}.webp',quality=100 if g in('ext-techo','ext-totem','plz-techo','plz-totem') else 95,method=5); print(f,os.path.getsize(f'{W}luz-{f}.webp')//1024,'KB',a.max())
+    e=np.sqrt(np.clip(a/RANGE,0,1)); e=e+(np.random.default_rng(1).random(e.shape)-.5)/255; Image.fromarray((np.clip(e,0,1)*255+.5).astype('uint8')).save(f'{W}luz-{f}.webp',quality=100 if g in('ext-techo','ext-totem','plz-techo','plz-totem') else 98 if g=='plz-oficina' else 95,method=5); print(f,os.path.getsize(f'{W}luz-{f}.webp')//1024,'KB',a.max())

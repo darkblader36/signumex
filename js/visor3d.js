@@ -53,7 +53,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       Promise.all(Object.entries(E.luz).map(([g, f]) => lm([g, (n ? f.replace('luz-', 'luz-n-') : f) + (small && E.chicos?.includes(g) ? '-m' : '')]))), E.sombra && tex(n ? 'luz-n-log-sombra.webp' : E.sombra[0])]);
     pano.mapping = cielo.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(pano).texture; pano.dispose(); return { env, cielo, luces: Object.fromEntries(luces), suelo };
   })().catch(e => { delete modos[k]; throw e; });
-  const inicio = noche ? 'noche' : 'dia', U = { uRango: { value: 12 }, uUmbral: { value: .22 } };
+  const inicio = noche ? 'noche' : 'dia', U = { uRango: { value: 12 }, uUmbral: { value: .22 } }, UI = { uRango: { value: 3 }, uUmbral: U.uUmbral }; // UI: interior de oficinas, con mapa de rango corto
   const [glb, extra, luz0, piso, pisoN, conc, pasto, grava] = await Promise.all([
     gl.loadAsync(base + E.glb), E.extra && gl.loadAsync(base + E.extra), cargar(inicio), tex('piso.jpg', true, 1), tex('piso-n.jpg', false, 1), tex('concreto.jpg', true, 1), E.jardin && tex('pasto.jpg', true, 1), E.jardin && tex('grava.jpg', true, 1),
   ]);
@@ -63,8 +63,8 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
 
   // La luz difusa viene del mapa; el entorno solo aporta reflejos, atenuados donde hay sombra
   const F = i => (E.fundido || [4, 2, 46, 74])[i].toFixed(1);
-  const patch = (m, lejos) => { m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRango, uUmbral;');
+  const patch = (m, lejos, u = U) => { m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uRango, uUmbral;');
     if (lejos) { // el suelo se funde con el paisaje a lo lejos
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSuelo = ( modelMatrix * vec4( position, 1. ) ).xz;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSuelo;').replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.a *= 1. - smoothstep( ${F(2)}, ${F(3)}, distance( vSuelo, vec2( ${F(0)}, ${F(1)} ) ) );`);
@@ -73,7 +73,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       .replace(/vec3 lightMapIrradiance = [^;]+;/, 'vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapTexel.rgb * uRango * PI;')
       .replace('irradiance += getIBLIrradiance( geometryNormal );', '')
       .replace('radiance += iblRadiance;', 'radiance += iblRadiance; { float lz = dot( lightMapTexel.rgb * lightMapTexel.rgb, vec3( .33 ) ) * uRango; radiance *= smoothstep( -.1 * uUmbral, uUmbral, lz ) * .92 + .08; }'));
-  }; m.customProgramCacheKey = () => lejos ? 'lejos' : 'cerca'; return m; };
+  }; m.customProgramCacheKey = () => lejos ? 'lejos' : u === UI ? 'interior' : 'cerca'; return m; };
   if (extra) { glb.scene.add(extra.scene); if (E.camion) { const c = new T.Group(); c.rotation.y = Math.PI / 2; c.position.set(E.camion[0] - 32.35, 0, E.camion[1] - 2.5); c.add(extra.scene); glb.scene.add(c); } } // estacionado, de frente al fondo
   // al comprimir quedan triángulos casi sin área que se dibujan como puntitos sobre lo demás: se descartan
   const limpiar = g => {
@@ -92,11 +92,11 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
       const m = src.clone(); m.side = T.FrontSide;
       if (n === 'vidrio') { m.transparent = true; m.opacity = .22; m.roughness = .02; m.envMapIntensity = 1.6; m.depthWrite = false; }
       else {
-        const lejos = k === 'calle'; m.lightMap = maps[k]; patch(m, lejos); if (lejos) { m.transparent = true; m.depthWrite = false; }
+        const lejos = k === 'calle'; m.lightMap = maps[k]; patch(m, lejos, k === 'oficina' ? UI : U); if (k === 'oficina') m.envMapIntensity = .35; if (lejos) { m.transparent = true; m.depthWrite = false; }
         if (n === 'piso' || n === 'patio') { m.color.set('#fff'); m.map = piso; m.normalMap = pisoN; m.normalScale.set(.6, .6); m.roughness = .62; }
         if (n === 'concreto' || n === 'banqueta') m.map = conc;
         if (n === 'asfalto') { m.map = metros(piso, 2.4); m.normalMap = metros(pisoN, 2.4); m.normalScale.set(.8, .8); m.color.set('#6c6d70'); m.roughness = .8; }
-        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (E.piedra && /^(letras|tapa)$/.test(n)) { m.emissive.set('#fff'); m.emissiveMap = m.map; m.emissiveIntensity = n === 'tapa' ? .22 : .3; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
+        if (piedra?.[n]) { [m.map, m.normalMap] = piedra[n]; m.color.set('#fff'); m.normalScale.set(.8, .8); m.roughness = n === 'piedra' ? .75 : .5; } if (/^cristal/.test(n)) { m.metalness = 1; m.roughness = .06; m.color.set('#6d7d87'); m.envMapIntensity = 1; } if (n === 'murof') { m.emissive.set('#ffffff'); m.emissiveIntensity = .08; } if (n === 'muro' && E.piedra) { m.emissive.set('#fff1dc'); m.emissiveIntensity = .14; } if (E.piedra && /^(letras|tapa)$/.test(n)) { m.emissive.set('#fff'); m.emissiveMap = m.map; m.emissiveIntensity = n === 'tapa' ? .22 : .3; } if (n === 'hoja') { m.side = T.DoubleSide; m.color.multiplyScalar(1.9); } if (/^(luz|linea)plaza$/.test(n)) m.emissiveIntensity = 1.6;
         if (n === 'pasto') { m.map = metros(pasto, 3.1); m.color.set(E.piedra ? (lejos ? '#c0c2b2' : '#c2cda2') : '#cfe0a8'); } if (n === 'grava' && E.piedra) { m.map = metros(conc, 3); m.color.set('#d5d6d6'); } else if (n === 'grava') { m.map = metros(grava, 1.1); m.color.set('#fff'); } if (n === 'agave') m.side = T.DoubleSide;
         if (/^(lampara|luztienda|luzof)$/.test(n)) { m.emissiveIntensity = 3; } if (n === 'led') { m.emissive.set('#12e05a'); m.emissiveIntensity = .75; }
       }
@@ -132,7 +132,7 @@ export async function createZone(canvas, zone, { reduced = false, onProgress = (
   }
   for (const m of done.values()) m.userData.dia = { e: m.emissive.clone(), i: m.emissiveIntensity, m: m.emissiveMap, c: m.color.clone() };
   const poner = (k, L) => {
-    const M = MODOS[k], n = k === 'noche'; U.uRango.value = M.rango * M.luz[E.sombra ? 2 : E.jardin ? 1 : 0]; U.uUmbral.value = M.umbral; R.toneMappingExposure = M.expo[E.jardin ? 1 : 0];
+    const M = MODOS[k], n = k === 'noche'; U.uRango.value = M.rango * M.luz[E.sombra ? 2 : E.jardin ? 1 : 0]; UI.uRango.value = 3 * M.luz[1]; U.uUmbral.value = M.umbral; R.toneMappingExposure = M.expo[E.jardin ? 1 : 0];
     scene.background = L.cielo; scene.backgroundIntensity = M.fondo; scene.environment = L.env; deDia.visible = !n; deNoche.visible = n;
     for (const m of done.values()) {
       const { g, n: nom, dia } = m.userData, w = E.camion && /^(tractor|remolque)$/.test(g) ? 0 : LUCES[g]?.[nom]; if (L.luces[g] && m.lightMap) m.lightMap = L.luces[g];

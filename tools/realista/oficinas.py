@@ -1,6 +1,6 @@
 # Interior de las oficinas según las dos plantas del plano. Lo ejecuta plaza.py (grupo «oficina»; los cristales van en «lunas»). Muebles y acabados son propuesta.
 # Deja en <TRABAJO>/plz-muros.json los muros y muebles que detienen al visitante, en coordenadas web, para js/oficinas-muros.js
-mat('madera',tex=DC+'madera.jpg',r=.45); mat('duela',tex=DC+'duela.jpg',r=.4); mat('ofi',tex=DC+'ofi.jpg',r=.5); mat('pantof',tex=DC+'ofi.jpg',r=.25,em='#ffffff',es=.6); mat('luzof',c='#ffffff',em='#fff5e8',es=17); mat('tela',c='#4a5157',r=.9); mat('mueble',c='#dfe1e1',r=.45)
+mat('madera',tex=DC+'madera.jpg',r=.45); mat('duela',tex=DC+'duela.jpg',r=.4); mat('ofi',tex=DC+'ofi.jpg',r=.5); mat('pantof',tex=DC+'ofi.jpg',r=.25,em='#ffffff',es=.6); mat('luzof',c='#ffffff',em='#fffaf3',es=17); mat('tela',c='#666d73',r=.9); mat('murof',c='#efeeeb',r=.85); mat('inox',c='#b4b7b9',r=.4); mat('mueble',c='#dfe1e1',r=.45)
 add2=add
 def add(me,m,uv=None,smooth=True):
     o=add2(me,m,uv,smooth)
@@ -11,10 +11,12 @@ def add(me,m,uv=None,smooth=True):
 B0,T0,B1,T1=.15,3.0,3.95,6.75; MUR=[[],[]]
 ATL=dict(estacion=(0,.666,.5,1),pipa=(.5,.666,1,1),noche=(0,.333,.5,.666),hoja=(.5,.51,.75,.666),datos=(.75,.51,1,.666),rutas=(.5,.333,.75,.51),tanques=(.75,.333,1,.51))
 def tope(n,x0,y0,x1,y1,r=0): MUR[n].append([round(v,2) for v in(x0,-y0,x1,-y1,r)])
-def pared(p,q,hue=(),n=0,z=None,m='muro',t=.12,cara=False,libre=()): # hue: (u,z,ancho,alto); los que llegan al piso dejan pasar, salvo puertas cerradas (libre=False)
+def pared(p,q,hue=(),n=0,z=None,m='murof',t=.12,cara=False,libre=()): # hue: (u,z,ancho,alto); los que llegan al piso dejan pasar, salvo puertas cerradas (libre=False)
     z0,z1=z or((B0,T0),(B1,T1))[n]; F,L=marco(p,q); g=rbx(0,z0,L,z1)
     for h in hue: g=g.difference(rbx(h[0],h[1],h[0]+h[2],h[1]+h[3]))
     solid(g,.02 if cara else t,m,F@at(0,0,0 if cara else -t/2),0); a=0
+    if cara: # la cara pegada al muro no se ve
+        me=GR[G][-1].data; bm=bmesh.new(); bm.from_mesh(me); w=F.to_3x3()@Vector((0,0,1)); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.normal.dot(w)<-.9],context='FACES'); bm.to_mesh(me); bm.free()
     for h in sorted(h for h in hue if h[1]<=z0+.01 and len(h)==4)+[(L,)]:
         if h[0]-a>.03: s,e=F@Vector((a,0,0)),F@Vector((h[0],0,0)); tope(n,s.x,s.y,e.x,e.y,-.10 if not cara else -.14)
         if len(h)>1: a=h[0]+h[2]
@@ -81,10 +83,10 @@ def interior_oficinas():
     # --- forros interiores de los muros de fachada, con sus ventanas
     pared((4.59,2.54),(-.25,2.54),[(.61,1.6,1.0,1.4),(2.47,.15,2.24,2.62)],cara=True); pared((-.25,2.53),(-3.07,2.53),[(1.42,1.42,.62,1.0)],cara=True); pared((4.59,7.06),(4.59,2.54),[(2.38,1.0,1.4,1.4),(.38,2.0,.8,.6)],cara=True)
     pared((-3.07,2.53),(-3.07,6.48),cara=True); pared((-6.5,12.92),(-3.35,12.92),[(.54,1.0,2.2,1.4)],cara=True)
-    for z,n in(((B0,B1),0),((B1,T1),1)): pared((-3.07,6.48),(-6.25,6.48),z=z,n=n,cara=True); pared((-6.25,6.48),(-6.25,8.5),z=z,n=n,cara=True); pared((-6.25,8.56),(-3.06,8.56),z=z,n=n)
+    for p,q,c in(((-3.07,6.48),(-6.25,6.48),True),((-6.25,6.48),(-6.25,8.5),True),((-6.25,8.56),(-3.06,8.56),False)): pared(p,q,z=(B0,T1),cara=c); MUR[1].append(MUR[0][-1])
     pared((4.59,2.54),(-.49,2.54),[(1.06,5.47,2.11,1.07)],1,cara=True); pared((4.59,12.92),(4.59,2.54),[(7.14,5.0,2.4,1.5),(.64,5.0,2.4,1.5)],1,cara=True); pared((-11.65,12.92),(4.59,12.92),[(12.59,5.0,2.6,1.5),(6.15,B1,4.95,2.8,'j'),(.39,5.0,3.9,1.5)],1,cara=True)
     tope(1,-11.65,12.92,-5.5,12.92,-.14); tope(1,-.55,12.92,4.59,12.92,-.14)
-    pared((-3.07,5.24),(-3.07,6.48),(),1,cara=True); pared((-6.2,8.75),(-11.65,8.75),(),1,cara=True); box(.06,.24,2.8,-6.22,8.65,5.35,'muro',0)
+    pared((-3.07,5.24),(-3.07,6.48),(),1,cara=True); pared((-6.2,8.75),(-11.65,8.75),(),1,cara=True); box(.06,.24,2.8,-6.22,8.65,5.35,'murof',0)
     F=pared((-11.65,8.75),(-11.65,12.92),[(1.5,B1,.9,2.15,'c')],1,cara=True); puertai(F,1.5,B1,tx='ARCHIVO',t=.03)
     # sala de juntas volada
     pared((-5.42,12.9),(-5.42,13.86),(),1,cara=True); pared((-.6,13.86),(-.6,12.9),(),1,cara=True); pared((-5.44,13.85),(-.58,13.85),[(.94,4.91,3.2,1.68)],1,cara=True)
@@ -119,8 +121,8 @@ def interior_oficinas():
     en(4.2,6.45); planta(1.2); tope(0,4.2,6.45,4.21,6.45); fuera()
     # café
     box(2.0,.6,.86,-.78,10.38,.58,'mueble',.004,1); box(2.03,.64,.04,-.78,10.37,1.03,'piedra',0); box(2.0,.34,.7,-.78,10.52,2.05,'madera',.004,1); [box(.006,.004,.66,-1.28+i*.5,10.348,2.05,'negro',0) for i in range(3)]; [box(.006,.004,.8,-1.28+i*.5,10.078,.58,'negro',0) for i in range(3)]
-    box(.5,.36,.012,-.2,10.36,1.05,'acero',0); tube([(-.2,10.56,1.05),(-.2,10.56,1.35),(-.2,10.38,1.36),(-.2,10.38,1.28)],.012,'acero',res=2,poly=True); box(.28,.36,.4,-1.45,10.42,1.25,'negro',.02,2); box(.2,.01,.1,-1.45,10.235,1.35,'acero',0); box(.48,.34,.28,-.85,10.44,1.19,'alu',.01,1); box(.3,.01,.2,-.9,10.266,1.19,'negro',0); [cyl(.038,.09,-1.2+.0*i,10.2+i*.1,1.05,'blanco',.003,12) for i in range(3)]
-    box(.6,.62,1.7,-.06,8.02,1.0,'alu',.02,2); box(.6,.008,.01,-.06,8.334,1.35,'negro',0); box(.02,.03,.4,-.3,8.35,1.1,'negro',0); tope(0,-.06,8.0,-.06,8.1,.1); cyl(.4,.03,-.75,9.05,.87,'madera',.004,32); cyl(.035,.7,-.75,9.05,.17,'grafito',.002,12); cyl(.24,.02,-.75,9.05,.16,'grafito',.004,24); en(-.75,9.62,0); silla(False); en(-.75,8.48,pi); silla(False); fuera(); tope(0,-.75,8.6,-.75,9.5,.05); tope(0,-1.78,10.38,.24,10.38,.1)
+    box(.5,.36,.012,-.2,10.36,1.05,'inox',0); tube([(-.2,10.56,1.05),(-.2,10.56,1.35),(-.2,10.38,1.36),(-.2,10.38,1.28)],.012,'acero',res=2,poly=True); box(.28,.36,.4,-1.45,10.42,1.25,'negro',.02,2); box(.2,.01,.1,-1.45,10.235,1.35,'acero',0); box(.48,.34,.28,-.85,10.44,1.19,'inox',.01,1); box(.3,.01,.2,-.9,10.266,1.19,'negro',0); [cyl(.038,.09,-1.2+.0*i,10.2+i*.1,1.05,'blanco',.003,12) for i in range(3)]
+    box(.6,.62,1.7,-.06,8.02,1.0,'inox',.02,2); box(.6,.008,.01,-.06,8.334,1.35,'negro',0); box(.02,.03,.4,-.3,8.35,1.1,'negro',0); tope(0,-.06,8.0,-.06,8.1,.1); cyl(.4,.03,-.75,9.05,.87,'madera',.004,32); cyl(.035,.7,-.75,9.05,.17,'grafito',.002,12); cyl(.24,.02,-.75,9.05,.16,'grafito',.004,24); en(-.75,9.62,0); silla(False); en(-.75,8.48,pi); silla(False); fuera(); tope(0,-.75,8.6,-.75,9.5,.05); tope(0,-1.78,10.38,.24,10.38,.1)
     # encargado de tráfico
     en(-5.0,11.75,0); escritorio(1.9,.8,('hoja','datos')); en(-5.0,12.45,0); silla()
     for x in(-5.4,-4.6): en(x,10.98,pi); silla(False)

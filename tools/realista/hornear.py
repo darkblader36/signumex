@@ -49,6 +49,7 @@ g,n,sp=a[0],int(a[1]),int(a[2]); o=bpy.data.objects[g.rstrip('0')]; im=bpy.data.
 for m in o.data.materials: m.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=0; x=m.node_tree.nodes.new('ShaderNodeTexImage'); x.image=im; m.node_tree.nodes.active=x
 for x in bpy.data.objects: x.select_set(False)
 o.select_set(True); bpy.context.view_layer.objects.active=o; o.data.uv_layers.active=o.data.uv_layers['LM']; sc.cycles.samples=sp
+if g=='oficina': sc.cycles.use_light_tree=True; sc.cycles.sample_clamp_indirect=2  # cuartos con muchas luces chicas
 b=sc.render.bake; b.use_pass_direct=b.use_pass_indirect=True; b.use_pass_color=False; b.margin=8 if n>1500 else 4
 bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=b.margin)
 p=np.empty(n*n*4,dtype='f4'); im.pixels.foreach_get(p); p=p.reshape(n,n,4)[::-1,:,:3]; np.save(f'{S}lm_{P_}{g}.npy',p); print(g,'t',round(time.time()-t0),'min/med/max',p.min(),np.median(p),p.max(),'ocupado',(p.sum(2)>0).mean())
