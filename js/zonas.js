@@ -45,7 +45,7 @@ export const ZONAS = {
     tapa: [[-14.4, 4.8, -13.1, -2.4, 8], [-19, -10.5, -6, 3.5, 6.2], [-15, -5, -6, -.5, 6.2]], pedir: ['Cotizar un proyecto', 'Estación completa'], fuente: 'Medidas del plano de conjunto. Acabados de oficinas y alto del tótem de OXXO: propuesta.',
     centro: [-3, 7], cerca: [21, 27, 4], lejos: [60, 63], rodeo: [24, 30], mover: { x: [-22, 24], z: [-26, 30], y: [.8, 6] }, altura: [1.7, 34], inclina: [.72, 1.54], barda: [29, 31, 7.5], frente: [.71, .71], angulo: .1,
     piezas: [
-      { id: 'plaza', l: 'El letrero se enciende y las luces bajo la franja alumbran la entrada.', n: 'Tienda OXXO', at: [-8.2, 5.3, 5], p: [1.6, 2.4, 15.4], t: [-8.7, 3.1, 3.9], h: 60,
+      { id: 'plaza', l: 'El letrero se enciende y las luces bajo la franja alumbran la entrada.', n: 'Tienda OXXO', at: [-8.2, 5.3, 5], p: [1.6, 2.4, 15.4], t: [-8.7, 4.3, 3.9], h: 62,
         d: 'La fachada mira a los dispensarios, así que el cliente la ve mientras carga. Lleva un segundo letrero hacia la avenida.',
         s: [['Frente', '16 m, a 45° de la avenida'], ['Alto', '6.30 m, un piso'], ['Letreros', '2, con luz']] },
       { id: 'tienda', l: 'El interior iluminado se ve desde la avenida.', n: 'Interior', at: [-7, 1.6, 3.4], p: [-5.2, 1.75, 8.8], t: [-9.4, 1.6, 3.6], h: 64,
@@ -72,7 +72,7 @@ export const ZONAS = {
       { id: 'cajones', n: 'Estacionamiento', at: [6.4, .3, 1.6], f: [0, 0], p: [15.4, 6.6, 14], t: [2.6, .3, 3.2], h: 56,
         d: 'Los cajones rodean el edificio. El lugar accesible queda junto a la entrada.',
         s: [['Cajones a 45°', 'Frente a la tienda'], ['Fondo', '5.00 a 5.50 m'], ['Accesible', 'Señalado en azul']] },
-      { id: 'anuncio', l: 'La caja se enciende por las dos caras.', n: 'Tótem de OXXO', at: [-7.1, 8.7, 30.2], f: [0, 0], p: [8.4, 2.9, 38.4], t: [-6.4, 5.7, 30.2], h: 58,
+      { id: 'anuncio', l: 'La caja se enciende por las dos caras.', n: 'Tótem de OXXO', at: [-7.1, 8.7, 30.2], f: [0, 0], p: [8.4, 2.9, 38.4], t: [-6.4, 7.2, 30.2], h: 60,
         d: 'Va en la isla del frente, entre la entrada y la salida.',
         s: [['Alto', '9.60 m, propuesta'], ['Caja', '3.80 × 1.75 m'], ['Caras', '2, con luz']] },
       { id: 'barda', l: 'Los postes alumbran el patio.', n: 'Barda y jardines', at: [-29.6, 2.4, 6], f: [0, 0], p: [-21.6, 2.3, 17.6], t: [-28.2, 1.9, 5], h: 60,

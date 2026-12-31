@@ -1,5 +1,5 @@
 // Página de una zona en 3D: arma el visor, los botones de cada pieza y su ficha. Uso: <section class="stage" id="stage" data-zona="totem" data-alt="…">
-import { ZONAS } from './zonas.js?v=25dd22b3';
+import { ZONAS } from './zonas.js?v=925cfcbe';
 const $ = id => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clave = $('stage').dataset.zona, alt = $('stage').dataset.alt, Z = ZONAS[clave], PIEZAS = Z.piezas;
 $('stage').innerHTML = `
@@ -57,7 +57,7 @@ $('z-in').onclick = () => near(.68); $('z-out').onclick = () => near(1.47); $('z
 try {
   // si el teléfono se queda sin memoria, la página se abre otra vez en versión ligera; si aun así falla, lo dice
   const falla = m => { $('stage').classList.remove('on'); $('load').textContent = m; }, ligero = q.has('ligero');
-  const { createZone } = await import('./visor3d.js?v=25dd22b3');
+  const { createZone } = await import('./visor3d.js?v=925cfcbe');
   api = globalThis.zona = await createZone($('scene'), Z, { reduced: calm, noche, ligero, onLost: () => { if (ligero) return falla('Tu teléfono no tiene memoria suficiente para el 3D'); q.set('ligero', ''); location.replace(`${location.pathname}?${q}`); }, onProgress: p => $('load').textContent = `Cargando ${Math.round(p * 100)} %`, onGrab: used, onFrame: a => {
     const l = a.level(), g = a.state.view === 'general'; $('z-in').disabled = l <= (g ? 0 : .5); $('z-out').disabled = l >= (g ? 1 : 1.25);
     if (a.state.view !== 'general' || a.state.pie) return; const W = $('scene').clientWidth, H = $('scene').clientHeight;
@@ -66,7 +66,7 @@ try {
   if (cur >= 0) open(cur);
   $('stage').classList.add('on'); $('stage').classList.toggle('noche', noche); rotulo(); $('modo').hidden = false;
   if (Z.pie) {
-    const { crearRecorrido } = await import('./recorrido.js?v=25dd22b3'), r = globalThis.recorrido = crearRecorrido($('stage'), api, Z, { calm, onExit: () => $('andar').focus({ preventScroll: true }) });
+    const { crearRecorrido } = await import('./recorrido.js?v=925cfcbe'), r = globalThis.recorrido = crearRecorrido($('stage'), api, Z, { calm, onExit: () => $('andar').focus({ preventScroll: true }) });
     $('andar').hidden = false; $('andar').onclick = () => { if (cur >= 0) close(); r.entrar(); }; for (const a of document.querySelectorAll('[data-andar]')) a.onclick = e => { e.preventDefault(); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); $('andar').click(); };
     if (q.has('recorrido')) r.entrar();
   }
